@@ -1157,3 +1157,138 @@ export default function PropertyDetail() {
     </div>
   );
 }
+
+// ReviewItem Component
+interface ReviewItemProps {
+  review: Review;
+  isEditing: boolean;
+  onEdit: (rating: number, comment: string) => void;
+  onDelete: () => void;
+  onStartEdit: () => void;
+  onCancelEdit: () => void;
+  renderStars: (rating: number, interactive?: boolean, onRatingChange?: (rating: number) => void) => JSX.Element;
+}
+
+function ReviewItem({
+  review,
+  isEditing,
+  onEdit,
+  onDelete,
+  onStartEdit,
+  onCancelEdit,
+  renderStars,
+}: ReviewItemProps) {
+  const [editRating, setEditRating] = useState(review.rating);
+  const [editComment, setEditComment] = useState(review.comment);
+  const [currentUser, setCurrentUser] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Get current user info from token or user context
+    const token = localStorage.getItem("token");
+    if (token) {
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        setCurrentUser(payload.userId || payload.id);
+      } catch (error) {
+        console.error("Error parsing token:", error);
+      }
+    }
+  }, []);
+
+  const handleSaveEdit = () => {
+    if (editRating > 0 && editComment.trim()) {
+      onEdit(editRating, editComment);
+    }
+  };
+
+  const isOwner = currentUser === review.userId;
+
+  if (isEditing) {
+    return (
+      <Card>
+        <CardContent className="p-4">
+          <div className="space-y-4">
+            <div className="flex items-center space-x-3">
+              <User className="h-8 w-8 text-gray-400" />
+              <div>
+                <p className="font-medium">{review.userName}</p>
+                <p className="text-sm text-gray-500">Editing review</p>
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Rating</label>
+              {renderStars(editRating, true, setEditRating)}
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Comment</label>
+              <Textarea
+                value={editComment}
+                onChange={(e) => setEditComment(e.target.value)}
+                rows={3}
+              />
+            </div>
+            <div className="flex space-x-2">
+              <Button
+                onClick={handleSaveEdit}
+                disabled={!editRating || !editComment.trim()}
+                size="sm"
+                className="bg-[#C70000] hover:bg-[#A60000] text-white"
+              >
+                Save
+              </Button>
+              <Button onClick={onCancelEdit} variant="outline" size="sm">
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <div className="flex items-start justify-between">
+          <div className="flex-1">
+            <div className="flex items-center space-x-3 mb-3">
+              <User className="h-8 w-8 text-gray-400" />
+              <div>
+                <p className="font-medium">{review.userName}</p>
+                <p className="text-sm text-gray-500">
+                  {new Date(review.createdAt).toLocaleDateString()}
+                </p>
+              </div>
+            </div>
+            <div className="mb-3">
+              {renderStars(review.rating)}
+            </div>
+            <p className="text-gray-700 whitespace-pre-line">
+              {review.comment}
+            </p>
+          </div>
+          {isOwner && (
+            <div className="flex space-x-2 ml-4">
+              <Button
+                onClick={onStartEdit}
+                size="sm"
+                variant="outline"
+                className="p-2"
+              >
+                <Edit className="h-3 w-3" />
+              </Button>
+              <Button
+                onClick={onDelete}
+                size="sm"
+                variant="outline"
+                className="p-2 text-red-600 hover:text-red-700"
+              >
+                <Trash2 className="h-3 w-3" />
+              </Button>
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
