@@ -310,6 +310,212 @@ export default function PropertyDetail() {
     }
   };
 
+  // Reviews functions
+  const fetchReviewSummary = async () => {
+    try {
+      if (!id) return;
+      const response = await (window as any).api(`reviews/summary/${id}`);
+      if (response.ok && response.json.success) {
+        setReviewSummary(response.json.data);
+      }
+    } catch (error) {
+      console.error("Error fetching review summary:", error);
+    }
+  };
+
+  const fetchReviews = async (page = 1, reset = false) => {
+    try {
+      if (!property?.slug && !id) return;
+
+      setReviewsLoading(true);
+      const slug = property?.slug || id;
+      const filterParam = reviewsFilter !== "all" ? `&rating=${reviewsFilter}` : "";
+      const sortParam = reviewsSort === "high" ? "rating_desc" : reviewsSort === "low" ? "rating_asc" : "newest";
+
+      const response = await (window as any).api(
+        `reviews/property/${slug}?page=${page}&limit=10&status=published&sort=${sortParam}${filterParam}`
+      );
+
+      if (response.ok && response.json.success) {
+        const newReviews = response.json.data.reviews || [];
+        if (reset || page === 1) {
+          setReviews(newReviews);
+        } else {
+          setReviews(prev => [...prev, ...newReviews]);
+        }
+        setHasMoreReviews(newReviews.length === 10);
+        setReviewsPage(page);
+      }
+    } catch (error) {
+      console.error("Error fetching reviews:", error);
+    } finally {
+      setReviewsLoading(false);
+    }
+  };
+
+  const submitReview = async () => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      navigate("/login", {
+        state: {
+          redirectTo: `/property/${id}`,
+          message: "Please login to submit a review",
+        },
+      });
+      return;
+    }
+
+    if (!newReview.rating || !newReview.comment.trim()) {
+      toast({
+        title: "Error",
+        description: "Please provide both rating and comment",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      setSubmittingReview(true);
+      const response = await (window as any).api("reviews", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: {
+          propertyId: property?._id,
+          rating: newReview.rating,
+          comment: newReview.comment,
+        },
+      });
+
+      if (response.ok && response.json.success) {
+        toast({
+          title: "Success",
+          description: "Your review has been submitted and is under review",
+        });
+        setNewReview({ rating: 0, comment: "" });
+        setShowReviewForm(false);
+        fetchReviewSummary();
+        fetchReviews(1, true);
+      } else {
+        throw new Error(response.json.error || "Failed to submit review");
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to submit review",
+        variant: "destructive",
+      });
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  const updateReview = async (reviewId: string, rating: number, comment: string) => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    try {
+      const response = await (window as any).api(`reviews/${reviewId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: { rating, comment },
+      });
+
+      if (response.ok && response.json.success) {
+        toast({
+          title: "Success",
+          description: "Review updated successfully",
+        });
+        setEditingReview(null);
+        fetchReviews(1, true);
+        fetchReviewSummary();
+      } else {
+        throw new Error(response.json.error || "Failed to update review");
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update review",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const deleteReview = async (reviewId: string) => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    try {
+      const response = await (window as any).api(`reviews/${reviewId}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (response.ok && response.json.success) {
+        toast({
+          title: "Success",
+          description: "Review deleted successfully",
+        });
+        fetchReviews(1, true);
+        fetchReviewSummary();
+      } else {
+        throw new Error(response.json.error || "Failed to delete review");
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete review",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const loadMoreReviews = () => {
+    if (!reviewsLoading && hasMoreReviews) {
+      fetchReviews(reviewsPage + 1, false);
+    }
+  };
+
+  const handleSortChange = (sort: string) => {
+    setReviewsSort(sort);
+    setReviewsPage(1);
+  };
+
+  const handleFilterChange = (filter: string) => {
+    setReviewsFilter(filter);
+    setReviewsPage(1);
+  };
+
+  const renderStars = (rating: number, interactive = false, onRatingChange?: (rating: number) => void) => {
+    return (
+      <div className="flex items-center space-x-1">
+        {[1, 2, 3, 4, 5].map((star) => (
+          <Star
+            key={star}
+            className={`h-4 w-4 ${
+              star <= rating
+                ? "text-yellow-400 fill-current"
+                : "text-gray-300"
+            } ${interactive ? "cursor-pointer hover:text-yellow-400" : ""}`}
+            onClick={interactive && onRatingChange ? () => onRatingChange(star) : undefined}
+          />
+        ))}
+        {!interactive && (
+          <span className="ml-2 text-sm text-gray-600">
+            {rating > 0 ? rating.toFixed(1) : "No rating"}
+          </span>
+        )}
+      </div>
+    );
+  };
+
   const nextImage = () => {
     if (property?.images) {
       setCurrentImageIndex((prev) =>
