@@ -353,7 +353,7 @@ export const deleteReview: RequestHandler = async (req, res) => {
   try {
     const db = getDatabase();
     const { id } = req.params;
-    const userId = (req as any).user?.id || (req as any).user?.userId;
+    const userId = (req as any).userId; // Get from auth middleware
 
     if (!userId) {
       return res.status(401).json({
