@@ -190,8 +190,10 @@ export const createReview: RequestHandler = async (req, res) => {
   try {
     const db = getDatabase();
     const { propertyId, rating, comment } = req.body;
-    const userId = (req as any).user?.id || (req as any).user?.userId;
-    const userName = (req as any).user?.name || "Anonymous";
+    const userId = (req as any).userId; // Get from auth middleware
+    const userEmail = (req as any).email;
+
+    console.log("🔍 Create review auth check:", { userId, userEmail, hasPropertyId: !!propertyId });
 
     if (!userId) {
       return res.status(401).json({
