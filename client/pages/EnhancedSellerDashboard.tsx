@@ -1114,11 +1114,11 @@ export default function EnhancedSellerDashboard() {
                             </div>
                           </div>
                           <div className="flex items-center space-x-2 mt-2">
-                            <Button size="sm" variant="outline">
+                            <Button key={`${payment._id}-invoice`} size="sm" variant="outline">
                               <Download className="h-3 w-3 mr-1" />
                               Invoice
                             </Button>
-                            <Button size="sm" variant="outline">
+                            <Button key={`${payment._id}-details`} size="sm" variant="outline">
                               <ExternalLink className="h-3 w-3 mr-1" />
                               Details
                             </Button>
