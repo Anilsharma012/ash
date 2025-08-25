@@ -562,13 +562,14 @@ export default function EnhancedSellerDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  <Link to="/post-property">
+                  <Link key="post-property" to="/post-property">
                     <Button className="w-full bg-[#C70000] hover:bg-[#A60000] text-white">
                       <Plus className="h-4 w-4 mr-2" />
                       Post New Property
                     </Button>
                   </Link>
                   <Button
+                    key="manage-properties"
                     variant="outline"
                     className="w-full"
                     onClick={() => setActiveTab("properties")}
@@ -577,6 +578,7 @@ export default function EnhancedSellerDashboard() {
                     Manage Properties
                   </Button>
                   <Button
+                    key="view-messages"
                     variant="outline"
                     className="w-full"
                     onClick={() => setActiveTab("messages")}
@@ -585,6 +587,7 @@ export default function EnhancedSellerDashboard() {
                     View Messages ({stats.unreadMessages})
                   </Button>
                   <Button
+                    key="upgrade-premium"
                     variant="outline"
                     className="w-full"
                     onClick={() => setActiveTab("payments")}
