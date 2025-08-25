@@ -121,6 +121,19 @@ export default function PropertyDetail() {
   const [isLiked, setIsLiked] = useState(false);
   const [enquiryModalOpen, setEnquiryModalOpen] = useState(false);
 
+  // Reviews state
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviewSummary, setReviewSummary] = useState<ReviewSummary | null>(null);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [reviewsPage, setReviewsPage] = useState(1);
+  const [reviewsSort, setReviewsSort] = useState("new");
+  const [reviewsFilter, setReviewsFilter] = useState("all");
+  const [hasMoreReviews, setHasMoreReviews] = useState(true);
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [newReview, setNewReview] = useState({ rating: 0, comment: "" });
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [editingReview, setEditingReview] = useState<string | null>(null);
+
   useEffect(() => {
     if (id) {
       fetchProperty();
