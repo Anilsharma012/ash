@@ -376,18 +376,18 @@ export default function PropertyDetail() {
 
     try {
       setSubmittingReview(true);
+      console.log("🔍 Submitting review with token:", { hasToken: !!token, tokenLength: token.length });
+
       const response = await (window as any).api("reviews", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
         body: {
           propertyId: property?._id,
           rating: newReview.rating,
           comment: newReview.comment,
         },
       });
+
+      console.log("📝 Review submission response:", response);
 
       if (response.ok && response.json.success) {
         toast({
@@ -402,6 +402,7 @@ export default function PropertyDetail() {
         throw new Error(response.json.error || "Failed to submit review");
       }
     } catch (error: any) {
+      console.error("❌ Review submission error:", error);
       toast({
         title: "Error",
         description: error.message || "Failed to submit review",
