@@ -1229,6 +1229,13 @@ export function createServer() {
     deleteTestimonial,
   );
 
+  // Reviews routes
+  app.get("/api/reviews/summary/:propertyId", getReviewSummary);
+  app.get("/api/reviews/property/:slug", getPropertyReviews);
+  app.post("/api/reviews", authenticateToken, createReview);
+  app.patch("/api/reviews/:id", authenticateToken, updateReview);
+  app.delete("/api/reviews/:id", authenticateToken, deleteReview);
+
   // FAQ routes
   app.get("/api/faqs", getPublicFAQs);
   app.get("/api/admin/faqs", authenticateToken, requireAdmin, getAllFAQs);
