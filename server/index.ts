@@ -220,6 +220,15 @@ import {
   deleteTestimonial,
 } from "./routes/testimonials";
 
+// Reviews routes
+import {
+  getReviewSummary,
+  getPropertyReviews,
+  createReview,
+  updateReview,
+  deleteReview,
+} from "./routes/reviews";
+
 // FAQ routes
 import {
   getAllFAQs,
