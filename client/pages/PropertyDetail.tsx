@@ -420,10 +420,6 @@ export default function PropertyDetail() {
     try {
       const response = await (window as any).api(`reviews/${reviewId}`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
         body: { rating, comment },
       });
 
@@ -454,9 +450,6 @@ export default function PropertyDetail() {
     try {
       const response = await (window as any).api(`reviews/${reviewId}`, {
         method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
       });
 
       if (response.ok && response.json.success) {
