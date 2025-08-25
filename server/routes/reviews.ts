@@ -228,10 +228,13 @@ export const createReview: RequestHandler = async (req, res) => {
       });
     }
 
+    // Get user name from token email or use "Anonymous"
+    const userName = userEmail ? userEmail.split('@')[0] : "Anonymous";
+
     // Create testimonial (review)
     const testimonial = {
       name: userName,
-      email: (req as any).user?.email || "",
+      email: userEmail || "",
       rating: parseInt(rating),
       comment: comment.trim(),
       propertyId,
