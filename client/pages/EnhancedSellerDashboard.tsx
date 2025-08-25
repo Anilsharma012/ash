@@ -843,13 +843,13 @@ export default function EnhancedSellerDashboard() {
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center space-x-1">
-                              <Button size="sm" variant="outline">
+                              <Button key={`${property._id}-view`} size="sm" variant="outline">
                                 <Eye className="h-3 w-3" />
                               </Button>
-                              <Button size="sm" variant="outline">
+                              <Button key={`${property._id}-edit`} size="sm" variant="outline">
                                 <Edit className="h-3 w-3" />
                               </Button>
-                              <Button size="sm" variant="outline">
+                              <Button key={`${property._id}-delete`} size="sm" variant="outline">
                                 <Trash2 className="h-3 w-3" />
                               </Button>
                             </div>
