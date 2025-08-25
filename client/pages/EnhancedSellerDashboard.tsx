@@ -938,25 +938,25 @@ export default function EnhancedSellerDashboard() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    <div className="flex justify-between items-center">
+                    <div key="profile-views" className="flex justify-between items-center">
                       <span>Total Profile Views</span>
                       <span className="font-bold text-blue-600">
                         {stats.profileViews}
                       </span>
                     </div>
-                    <div className="flex justify-between items-center">
+                    <div key="property-views" className="flex justify-between items-center">
                       <span>Property Views</span>
                       <span className="font-bold text-green-600">
                         {stats.totalViews}
                       </span>
                     </div>
-                    <div className="flex justify-between items-center">
+                    <div key="interested-buyers" className="flex justify-between items-center">
                       <span>Interested Buyers</span>
                       <span className="font-bold text-purple-600">
                         {stats.totalInquiries}
                       </span>
                     </div>
-                    <div className="flex justify-between items-center">
+                    <div key="premium-listings" className="flex justify-between items-center">
                       <span>Premium Listings</span>
                       <span className="font-bold text-amber-600">
                         {stats.premiumListings}
