@@ -48,6 +48,7 @@ import EnquiryModal from "../components/EnquiryModal";
 
 interface Property {
   _id: string;
+  slug?: string;
   title: string;
   description: string;
   propertyType: string;
@@ -84,6 +85,30 @@ interface Property {
   views: number;
   inquiries: number;
   createdAt: string;
+}
+
+interface Review {
+  _id: string;
+  propertyId: string;
+  userId: string;
+  userName: string;
+  rating: number;
+  comment: string;
+  status: "published" | "pending" | "rejected";
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface ReviewSummary {
+  averageRating: number;
+  totalReviews: number;
+  ratingBreakdown: {
+    5: number;
+    4: number;
+    3: number;
+    2: number;
+    1: number;
+  };
 }
 
 export default function PropertyDetail() {
