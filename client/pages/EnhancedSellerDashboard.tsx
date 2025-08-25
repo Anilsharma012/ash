@@ -980,17 +980,17 @@ export default function EnhancedSellerDashboard() {
                       for your properties.
                     </p>
                     <div className="space-y-2">
-                      <div className="flex items-center space-x-2">
+                      <div key="featured-listings" className="flex items-center space-x-2">
                         <Crown className="h-4 w-4 text-amber-500" />
                         <span className="text-sm">Featured listings</span>
                       </div>
-                      <div className="flex items-center space-x-2">
+                      <div key="priority-search" className="flex items-center space-x-2">
                         <Star className="h-4 w-4 text-amber-500" />
                         <span className="text-sm">
                           Priority in search results
                         </span>
                       </div>
-                      <div className="flex items-center space-x-2">
+                      <div key="visibility-boost" className="flex items-center space-x-2">
                         <TrendingUp className="h-4 w-4 text-amber-500" />
                         <span className="text-sm">10x more visibility</span>
                       </div>
