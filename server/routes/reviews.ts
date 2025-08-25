@@ -268,7 +268,7 @@ export const updateReview: RequestHandler = async (req, res) => {
     const db = getDatabase();
     const { id } = req.params;
     const { rating, comment } = req.body;
-    const userId = (req as any).user?.id || (req as any).user?.userId;
+    const userId = (req as any).userId; // Get from auth middleware
 
     if (!userId) {
       return res.status(401).json({
