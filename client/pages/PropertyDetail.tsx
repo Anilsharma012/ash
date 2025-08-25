@@ -758,6 +758,208 @@ export default function PropertyDetail() {
                   </p>
                 </div>
 
+                {/* Property Reviews */}
+                <div id="reviews" className="space-y-6">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-semibold text-xl">Property Reviews</h3>
+                    {localStorage.getItem("token") ? (
+                      <Button
+                        onClick={() => setShowReviewForm(!showReviewForm)}
+                        className="bg-[#C70000] hover:bg-[#A60000] text-white"
+                      >
+                        Write a Review
+                      </Button>
+                    ) : (
+                      <Button
+                        onClick={() => navigate("/login", {
+                          state: {
+                            redirectTo: `/property/${id}`,
+                            message: "Please login to write a review",
+                          },
+                        })}
+                        variant="outline"
+                        className="border-[#C70000] text-[#C70000]"
+                      >
+                        Login to Review
+                      </Button>
+                    )}
+                  </div>
+
+                  {/* Review Summary */}
+                  {reviewSummary && (
+                    <div className="bg-gray-50 rounded-lg p-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="text-center">
+                          <div className="text-4xl font-bold text-[#C70000]">
+                            {reviewSummary.averageRating.toFixed(1)}
+                          </div>
+                          {renderStars(reviewSummary.averageRating)}
+                          <p className="text-sm text-gray-600 mt-2">
+                            Based on {reviewSummary.totalReviews} reviews
+                          </p>
+                        </div>
+                        <div className="space-y-2">
+                          {[5, 4, 3, 2, 1].map((rating) => (
+                            <div key={rating} className="flex items-center space-x-3">
+                              <div className="flex items-center space-x-1 w-12">
+                                <span className="text-sm">{rating}</span>
+                                <Star className="h-3 w-3 text-yellow-400 fill-current" />
+                              </div>
+                              <div className="flex-1 bg-gray-200 rounded-full h-2">
+                                <div
+                                  className="bg-[#C70000] h-2 rounded-full"
+                                  style={{
+                                    width: `${
+                                      reviewSummary.totalReviews > 0
+                                        ? (reviewSummary.ratingBreakdown[rating as keyof typeof reviewSummary.ratingBreakdown] / reviewSummary.totalReviews) * 100
+                                        : 0
+                                    }%`,
+                                  }}
+                                ></div>
+                              </div>
+                              <span className="text-sm text-gray-600 w-8">
+                                {reviewSummary.ratingBreakdown[rating as keyof typeof reviewSummary.ratingBreakdown]}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Review Form */}
+                  {showReviewForm && (
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>Write Your Review</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        <div>
+                          <label className="block text-sm font-medium mb-2">
+                            Rating
+                          </label>
+                          {renderStars(newReview.rating, true, (rating) =>
+                            setNewReview(prev => ({ ...prev, rating }))
+                          )}
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium mb-2">
+                            Comment
+                          </label>
+                          <Textarea
+                            value={newReview.comment}
+                            onChange={(e) =>
+                              setNewReview(prev => ({ ...prev, comment: e.target.value }))
+                            }
+                            placeholder="Share your experience with this property..."
+                            rows={4}
+                          />
+                        </div>
+                        <div className="flex space-x-3">
+                          <Button
+                            onClick={submitReview}
+                            disabled={submittingReview || !newReview.rating || !newReview.comment.trim()}
+                            className="bg-[#C70000] hover:bg-[#A60000] text-white"
+                          >
+                            {submittingReview ? "Submitting..." : "Submit Review"}
+                          </Button>
+                          <Button
+                            onClick={() => {
+                              setShowReviewForm(false);
+                              setNewReview({ rating: 0, comment: "" });
+                            }}
+                            variant="outline"
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {/* Filters and Sort */}
+                  {reviews.length > 0 && (
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
+                      <div className="flex items-center space-x-4">
+                        <Select value={reviewsSort} onValueChange={handleSortChange}>
+                          <SelectTrigger className="w-32">
+                            <SelectValue placeholder="Sort by" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="new">Newest</SelectItem>
+                            <SelectItem value="high">High Rating</SelectItem>
+                            <SelectItem value="low">Low Rating</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <Select value={reviewsFilter} onValueChange={handleFilterChange}>
+                          <SelectTrigger className="w-32">
+                            <SelectValue placeholder="Filter" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All Ratings</SelectItem>
+                            <SelectItem value="5">5 Stars</SelectItem>
+                            <SelectItem value="4">4 Stars</SelectItem>
+                            <SelectItem value="3">3 Stars</SelectItem>
+                            <SelectItem value="2">2 Stars</SelectItem>
+                            <SelectItem value="1">1 Star</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Reviews List */}
+                  <div className="space-y-4">
+                    {reviews.length === 0 && !reviewsLoading ? (
+                      <div className="text-center py-8">
+                        <Star className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+                        <p className="text-gray-500">No reviews yet</p>
+                        {localStorage.getItem("token") ? (
+                          <p className="text-sm text-gray-400 mt-2">
+                            Be the first to review this property
+                          </p>
+                        ) : (
+                          <p className="text-sm text-gray-400 mt-2">
+                            Login to write the first review
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      reviews.map((review) => (
+                        <ReviewItem
+                          key={review._id}
+                          review={review}
+                          isEditing={editingReview === review._id}
+                          onEdit={(rating, comment) => updateReview(review._id, rating, comment)}
+                          onDelete={() => deleteReview(review._id)}
+                          onStartEdit={() => setEditingReview(review._id)}
+                          onCancelEdit={() => setEditingReview(null)}
+                          renderStars={renderStars}
+                        />
+                      ))
+                    )}
+
+                    {reviewsLoading && (
+                      <div className="text-center py-4">
+                        <div className="animate-spin w-6 h-6 border-2 border-[#C70000] border-t-transparent rounded-full mx-auto mb-2"></div>
+                        <p className="text-gray-600">Loading reviews...</p>
+                      </div>
+                    )}
+
+                    {hasMoreReviews && !reviewsLoading && reviews.length > 0 && (
+                      <div className="text-center">
+                        <Button
+                          onClick={loadMoreReviews}
+                          variant="outline"
+                          className="border-[#C70000] text-[#C70000]"
+                        >
+                          Load More Reviews
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 {/* Amenities */}
                 {property.amenities && property.amenities.length > 0 && (
                   <div>
