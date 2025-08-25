@@ -138,8 +138,16 @@ export default function PropertyDetail() {
     if (id) {
       fetchProperty();
       trackView();
+      fetchReviewSummary();
+      fetchReviews();
     }
   }, [id]);
+
+  useEffect(() => {
+    if (property?.slug) {
+      fetchReviews();
+    }
+  }, [reviewsSort, reviewsFilter]);
 
   const fetchProperty = async (retryCount = 0) => {
     try {
