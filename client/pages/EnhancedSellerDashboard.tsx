@@ -530,8 +530,8 @@ export default function EnhancedSellerDashboard() {
         {/* Main Content Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-7">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="notifications" className="relative">
+            <TabsTrigger key="tab-overview" value="overview">Overview</TabsTrigger>
+            <TabsTrigger key="tab-notifications" value="notifications" className="relative">
               Notifications
               {stats.unreadNotifications > 0 && (
                 <Badge className="absolute -top-1 -right-1 h-4 w-4 text-xs bg-red-500 text-white">
@@ -539,8 +539,8 @@ export default function EnhancedSellerDashboard() {
                 </Badge>
               )}
             </TabsTrigger>
-            <TabsTrigger value="properties">My Properties</TabsTrigger>
-            <TabsTrigger value="messages" className="relative">
+            <TabsTrigger key="tab-properties" value="properties">My Properties</TabsTrigger>
+            <TabsTrigger key="tab-messages" value="messages" className="relative">
               Messages
               {stats.unreadMessages > 0 && (
                 <Badge className="absolute -top-1 -right-1 h-4 w-4 text-xs bg-red-500 text-white">
@@ -548,9 +548,9 @@ export default function EnhancedSellerDashboard() {
                 </Badge>
               )}
             </TabsTrigger>
-            <TabsTrigger value="insights">Insights</TabsTrigger>
-            <TabsTrigger value="payments">Payments</TabsTrigger>
-            <TabsTrigger value="settings">Settings</TabsTrigger>
+            <TabsTrigger key="tab-insights" value="insights">Insights</TabsTrigger>
+            <TabsTrigger key="tab-payments" value="payments">Payments</TabsTrigger>
+            <TabsTrigger key="tab-settings" value="settings">Settings</TabsTrigger>
           </TabsList>
 
           {/* Overview Tab */}
