@@ -357,13 +357,36 @@ export default function ChatBot({
           })
         });
 
-        const data = await response.json();
-        
+        // Check if the response is successful
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        // Check if the response has content and is JSON
+        const contentType = response.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) {
+          throw new Error('Response is not valid JSON');
+        }
+
+        // Clone the response before reading to prevent "body stream already read" error
+        const responseClone = response.clone();
+        let data;
+
+        try {
+          data = await response.json();
+        } catch (jsonError) {
+          // If JSON parsing fails, try to get the response as text for debugging
+          console.error('JSON parsing failed:', jsonError);
+          const responseText = await responseClone.text();
+          console.error('Response text:', responseText);
+          throw new Error('Failed to parse response as JSON');
+        }
+
         if (data.success) {
           if (data.conversationId) {
             setConversationId(data.conversationId);
           }
-          
+
           // Add bot response
           if (data.response) {
             addMessage({
@@ -374,12 +397,26 @@ export default function ChatBot({
               type: 'text'
             });
           }
+        } else {
+          throw new Error(data.error || 'Unknown error occurred');
         }
       } catch (error) {
         console.error('Error sending message:', error);
+
+        // Provide more specific error messages based on error type
+        let errorMessage = 'Sorry, there was an error sending your message. Please try again.';
+
+        if (error instanceof TypeError && error.message.includes('fetch')) {
+          errorMessage = 'Unable to connect to the chat service. Please check your internet connection.';
+        } else if (error.message.includes('JSON')) {
+          errorMessage = 'Received an invalid response from the server. Please try again.';
+        } else if (error.message.includes('HTTP error')) {
+          errorMessage = 'The chat service is currently unavailable. Please try again later.';
+        }
+
         addMessage({
           id: Date.now().toString(),
-          message: 'Sorry, there was an error sending your message. Please try again.',
+          message: errorMessage,
           sender: 'bot',
           timestamp: new Date(),
           type: 'text'
