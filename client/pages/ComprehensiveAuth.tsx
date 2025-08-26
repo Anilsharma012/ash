@@ -217,7 +217,13 @@ const ComprehensiveAuth = () => {
       if (response.ok && data.success) {
         setOtpSent(true);
         setOtpTimer(60);
-        setSuccess("OTP sent successfully! Use 123456 for demo");
+
+        // Handle demo mode vs production mode
+        if (data.data?.demoMode) {
+          setSuccess(`🎯 DEMO MODE: Your OTP is ${data.data.demoOTP} (Valid for ${Math.floor(data.data.expiresIn / 60)} minutes)`);
+        } else {
+          setSuccess("OTP sent successfully to your phone!");
+        }
       } else {
         setError(data.error || "Failed to send OTP");
       }
