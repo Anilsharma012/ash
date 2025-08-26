@@ -52,7 +52,8 @@ const ComprehensiveAuth = () => {
   const [success, setSuccess] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [otpTimer, setOtpTimer] = useState(0);
-  const [firebaseConfirmationResult, setFirebaseConfirmationResult] = useState<any>(null);
+  const [firebaseConfirmationResult, setFirebaseConfirmationResult] =
+    useState<any>(null);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -72,15 +73,23 @@ const ComprehensiveAuth = () => {
 
   // Initialize reCAPTCHA when OTP mode is selected
   useEffect(() => {
-    if (authMode === "otp" && !recaptchaInitialized.current && phoneAuthService.current) {
+    if (
+      authMode === "otp" &&
+      !recaptchaInitialized.current &&
+      phoneAuthService.current
+    ) {
       const initRecaptcha = async () => {
         try {
-          await phoneAuthService.current?.initializeRecaptcha("recaptcha-container");
+          await phoneAuthService.current?.initializeRecaptcha(
+            "recaptcha-container",
+          );
           recaptchaInitialized.current = true;
           console.log("✅ reCAPTCHA initialized successfully");
         } catch (error) {
           console.error("❌ Failed to initialize reCAPTCHA:", error);
-          setError("Failed to initialize phone verification. Please refresh and try again.");
+          setError(
+            "Failed to initialize phone verification. Please refresh and try again.",
+          );
         }
       };
 
@@ -236,7 +245,9 @@ const ComprehensiveAuth = () => {
     }
 
     if (!phoneAuthService.current) {
-      setError("Phone authentication service not initialized. Please refresh and try again.");
+      setError(
+        "Phone authentication service not initialized. Please refresh and try again.",
+      );
       return;
     }
 
@@ -252,7 +263,9 @@ const ComprehensiveAuth = () => {
     try {
       console.log("🚀 Sending OTP to:", formData.phone);
 
-      const confirmationResult = await phoneAuthService.current.sendOTP(formData.phone);
+      const confirmationResult = await phoneAuthService.current.sendOTP(
+        formData.phone,
+      );
       setFirebaseConfirmationResult(confirmationResult);
       setOtpSent(true);
       setOtpTimer(60);
@@ -265,11 +278,13 @@ const ComprehensiveAuth = () => {
       let errorMessage = "Failed to send OTP. Please try again.";
 
       if (error.message.includes("Invalid phone number")) {
-        errorMessage = "Invalid phone number. Please enter a valid 10-digit number.";
+        errorMessage =
+          "Invalid phone number. Please enter a valid 10-digit number.";
       } else if (error.message.includes("Too many attempts")) {
         errorMessage = "Too many attempts. Please try again later.";
       } else if (error.message.includes("reCAPTCHA")) {
-        errorMessage = "reCAPTCHA verification failed. Please refresh and try again.";
+        errorMessage =
+          "reCAPTCHA verification failed. Please refresh and try again.";
       } else if (error.message.includes("quota exceeded")) {
         errorMessage = "SMS quota exceeded. Please try again later.";
       }
@@ -294,7 +309,9 @@ const ComprehensiveAuth = () => {
     }
 
     if (!phoneAuthService.current) {
-      setError("Phone authentication service not available. Please refresh and try again.");
+      setError(
+        "Phone authentication service not available. Please refresh and try again.",
+      );
       return;
     }
 
@@ -306,11 +323,13 @@ const ComprehensiveAuth = () => {
       console.log("🔍 Verifying OTP:", formData.otp);
 
       // Verify OTP with Firebase
-      const firebaseUser = await phoneAuthService.current.verifyOTP(formData.otp);
+      const firebaseUser = await phoneAuthService.current.verifyOTP(
+        formData.otp,
+      );
 
       console.log("✅ Firebase OTP verification successful", {
         uid: firebaseUser.uid,
-        phone: firebaseUser.phoneNumber
+        phone: firebaseUser.phoneNumber,
       });
 
       // Determine user type (default to seller for phone auth)
@@ -325,7 +344,6 @@ const ComprehensiveAuth = () => {
       setTimeout(() => {
         redirectToCorrectDashboard(userType);
       }, 1000);
-
     } catch (error: any) {
       console.error("❌ Firebase OTP verification error:", error);
 
@@ -680,7 +698,10 @@ const ComprehensiveAuth = () => {
 
                       {/* reCAPTCHA Container */}
                       <div className="mt-4">
-                        <div id="recaptcha-container" className="flex justify-center"></div>
+                        <div
+                          id="recaptcha-container"
+                          className="flex justify-center"
+                        ></div>
                       </div>
                     </div>
                   ) : (

@@ -177,7 +177,8 @@ export class PhoneAuthService {
         message = "reCAPTCHA verification failed. Please try again.";
         break;
       case "auth/network-request-failed":
-        message = "Network error. Please check your internet connection and try again.";
+        message =
+          "Network error. Please check your internet connection and try again.";
         break;
       case "auth/billing-not-enabled":
         message = "Firebase billing must be enabled for phone authentication.";
@@ -190,7 +191,11 @@ export class PhoneAuthService {
         break;
       default:
         message = error.message || "Authentication failed";
-        console.error("Unhandled Firebase auth error:", error.code, error.message);
+        console.error(
+          "Unhandled Firebase auth error:",
+          error.code,
+          error.message,
+        );
     }
 
     return new Error(message);
