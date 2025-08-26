@@ -218,9 +218,10 @@ export const adminApi = {
     });
 
     if (!response.ok) {
-      const errorMessage =
-        response.data.error || response.data.message || "Request failed";
-      throw new Error(errorMessage);
+      const message =
+        (response.data && (response.data.error || response.data.message)) ||
+        `HTTP ${response.status}`;
+      throw new Error(message);
     }
 
     return response.data;
@@ -235,9 +236,10 @@ export const adminApi = {
     });
 
     if (!response.ok) {
-      const errorMessage =
-        response.data.error || response.data.message || "Request failed";
-      throw new Error(errorMessage);
+      const message =
+        (response.data && (response.data.error || response.data.message)) ||
+        `HTTP ${response.status}`;
+      throw new Error(message);
     }
 
     return response.data;
@@ -252,9 +254,10 @@ export const adminApi = {
     });
 
     if (!response.ok) {
-      const errorMessage =
-        response.data.error || response.data.message || "Request failed";
-      throw new Error(errorMessage);
+      const message =
+        (response.data && (response.data.error || response.data.message)) ||
+        `HTTP ${response.status}`;
+      throw new Error(message);
     }
 
     return response.data;
@@ -325,9 +328,10 @@ export const api = {
     });
 
     if (!response.ok) {
-      const errorMessage =
-        response.data.error || response.data.message || "Request failed";
-      throw new Error(errorMessage);
+      const message =
+        (response.data && (response.data.error || response.data.message)) ||
+        `HTTP ${response.status}`;
+      throw new Error(message);
     }
 
     return { data: response.data };
@@ -377,9 +381,10 @@ export const api = {
     });
 
     if (!response.ok) {
-      const errorMessage =
-        response.data.error || response.data.message || "Request failed";
-      throw new Error(errorMessage);
+      const message =
+        (response.data && (response.data.error || response.data.message)) ||
+        `HTTP ${response.status}`;
+      throw new Error(message);
     }
 
     return { data: response.data };
@@ -397,9 +402,10 @@ export const api = {
     });
 
     if (!response.ok) {
-      const errorMessage =
-        response.data.error || response.data.message || "Request failed";
-      throw new Error(errorMessage);
+      const message =
+        (response.data && (response.data.error || response.data.message)) ||
+        `HTTP ${response.status}`;
+      throw new Error(message);
     }
 
     return { data: response.data };
