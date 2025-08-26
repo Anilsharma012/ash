@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Button } from "./ui/button";
 import { Crown, Star, Eye, ArrowRight } from "lucide-react";
 import { AdPackage } from "@shared/types";
+import { logError } from "../lib/error-utils";
 
 export default function FooterPackages() {
   const [packages, setPackages] = useState<AdPackage[]>([]);
@@ -31,7 +32,7 @@ export default function FooterPackages() {
         console.warn("Failed to fetch footer packages:", data.error || "Unknown error");
       }
     } catch (error: any) {
-      console.error("Error fetching footer packages:", error);
+      logError("Error fetching footer packages", error);
       setPackages([]);
     } finally {
       setLoading(false);
