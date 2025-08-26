@@ -37,7 +37,7 @@ export function BackButton({
         onClick={handleClick}
         className={cn(
           "p-2 bg-white rounded-full shadow-md hover:shadow-lg transition-shadow z-30",
-          className
+          className,
         )}
         aria-label="Go back"
       >

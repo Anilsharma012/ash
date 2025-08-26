@@ -29,7 +29,12 @@ import { toast } from "../components/ui/use-toast";
 import ChatBot from "../components/ChatBot";
 import ApiDiagnostic from "../components/ApiDiagnostic";
 import EnquiryModal from "../components/EnquiryModal";
-import { logError, getErrorMessage, handleNetworkError, safeConsoleError } from "../lib/error-utils";
+import {
+  logError,
+  getErrorMessage,
+  handleNetworkError,
+  safeConsoleError,
+} from "../lib/error-utils";
 
 interface Property {
   _id: string;
@@ -148,7 +153,7 @@ export default function PropertyDetail() {
       // Use consistent error logging to prevent [object Object] displays
       logError("Error fetching property", error, {
         propertyId: id,
-        retryCount: retryCount
+        retryCount: retryCount,
       });
 
       // Get user-friendly error message
@@ -156,8 +161,14 @@ export default function PropertyDetail() {
       const networkMessage = handleNetworkError(error);
 
       // Check if this is a network error and we should retry
-      if ((errorMessage.includes("Failed to fetch") || error?.name === "TypeError") && retryCount < MAX_RETRIES) {
-        console.log(`Retrying fetch property... Attempt ${retryCount + 1} of ${MAX_RETRIES}`);
+      if (
+        (errorMessage.includes("Failed to fetch") ||
+          error?.name === "TypeError") &&
+        retryCount < MAX_RETRIES
+      ) {
+        console.log(
+          `Retrying fetch property... Attempt ${retryCount + 1} of ${MAX_RETRIES}`,
+        );
 
         // Exponential backoff to prevent rapid retries
         const delay = Math.min(1000 * Math.pow(2, retryCount), 5000);
@@ -198,7 +209,7 @@ export default function PropertyDetail() {
         if (response.status !== 429) {
           logError("View tracking failed", response.data, {
             propertyId: id,
-            status: response.status
+            status: response.status,
           });
         }
       }
@@ -208,7 +219,7 @@ export default function PropertyDetail() {
       const errorMessage = getErrorMessage(error);
       if (!errorMessage.includes("Rate limit")) {
         logError("Error tracking view", error, {
-          propertyId: id
+          propertyId: id,
         });
       }
     }
@@ -221,7 +232,7 @@ export default function PropertyDetail() {
       .catch((error: any) => {
         logError("Phone tracking failed", error, {
           propertyId: id,
-          phoneNumber: phoneNumber
+          phoneNumber: phoneNumber,
         });
       });
     window.open(`tel:${phoneNumber}`, "_self");
@@ -289,7 +300,7 @@ export default function PropertyDetail() {
     } catch (error) {
       // Use consistent error logging to prevent [object Object] displays
       logError("Error starting chat", error, {
-        propertyId: property?._id
+        propertyId: property?._id,
       });
 
       const errorMessage = getErrorMessage(error);

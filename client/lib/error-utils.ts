@@ -13,32 +13,36 @@ export interface ErrorInfo {
  * Safely extracts a human-readable error message from any error object
  */
 export const getErrorMessage = (error: any): string => {
-  if (typeof error === 'string') {
+  if (typeof error === "string") {
     return error;
   }
 
-  if (error?.message && typeof error.message === 'string') {
+  if (error?.message && typeof error.message === "string") {
     return error.message;
   }
 
-  if (error?.error && typeof error.error === 'string') {
+  if (error?.error && typeof error.error === "string") {
     return error.error;
   }
 
   // Try common error properties
-  if (error?.data?.error && typeof error.data.error === 'string') {
+  if (error?.data?.error && typeof error.data.error === "string") {
     return error.data.error;
   }
 
-  if (error?.data?.message && typeof error.data.message === 'string') {
+  if (error?.data?.message && typeof error.data.message === "string") {
     return error.data.message;
   }
 
   // Try to get a meaningful description from the error object
-  if (error?.toString && typeof error.toString === 'function') {
+  if (error?.toString && typeof error.toString === "function") {
     try {
       const stringified = error.toString();
-      if (stringified && stringified !== '[object Object]' && stringified !== '[object Promise]') {
+      if (
+        stringified &&
+        stringified !== "[object Object]" &&
+        stringified !== "[object Promise]"
+      ) {
         return stringified;
       }
     } catch {
@@ -47,10 +51,10 @@ export const getErrorMessage = (error: any): string => {
   }
 
   // Try JSON.stringify as last resort before fallback
-  if (error && typeof error === 'object') {
+  if (error && typeof error === "object") {
     try {
       const jsonString = JSON.stringify(error);
-      if (jsonString && jsonString !== '{}' && jsonString.length < 200) {
+      if (jsonString && jsonString !== "{}" && jsonString.length < 200) {
         return jsonString;
       }
     } catch {
@@ -59,14 +63,14 @@ export const getErrorMessage = (error: any): string => {
   }
 
   // Final fallback for objects that don't stringify well
-  return 'An unexpected error occurred';
+  return "An unexpected error occurred";
 };
 
 /**
  * Safely copies an object, ensuring all values are stringifiable
  */
 const safeCopyObject = (obj: any): Record<string, any> => {
-  if (!obj || typeof obj !== 'object') {
+  if (!obj || typeof obj !== "object") {
     return {};
   }
 
@@ -74,7 +78,11 @@ const safeCopyObject = (obj: any): Record<string, any> => {
 
   try {
     for (const [key, value] of Object.entries(obj)) {
-      if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+      if (
+        typeof value === "string" ||
+        typeof value === "number" ||
+        typeof value === "boolean"
+      ) {
         result[key] = value;
       } else if (value === null || value === undefined) {
         result[key] = String(value);
@@ -100,8 +108,12 @@ const safeCopyObject = (obj: any): Record<string, any> => {
  */
 export const safeConsoleError = (message: string, ...args: any[]) => {
   try {
-    const safeArgs = args.map(arg => {
-      if (typeof arg === 'string' || typeof arg === 'number' || typeof arg === 'boolean') {
+    const safeArgs = args.map((arg) => {
+      if (
+        typeof arg === "string" ||
+        typeof arg === "number" ||
+        typeof arg === "boolean"
+      ) {
         return arg;
       }
 
@@ -110,7 +122,7 @@ export const safeConsoleError = (message: string, ...args: any[]) => {
       }
 
       // For objects, try to extract meaningful information
-      if (typeof arg === 'object') {
+      if (typeof arg === "object") {
         return safeCopyObject(arg);
       }
 
@@ -120,7 +132,7 @@ export const safeConsoleError = (message: string, ...args: any[]) => {
     console.error(message, ...safeArgs);
   } catch {
     // Ultimate fallback
-    console.error(message, 'Error details could not be displayed');
+    console.error(message, "Error details could not be displayed");
   }
 };
 
@@ -131,30 +143,34 @@ export const getErrorInfo = (error: any): ErrorInfo => {
   return {
     message: getErrorMessage(error),
     type: typeof error,
-    name: error?.name || 'Unknown',
-    stack: error?.stack
+    name: error?.name || "Unknown",
+    stack: error?.stack,
   };
 };
 
 /**
  * Logs an error with consistent formatting, preventing [object Object] displays
  */
-export const logError = (context: string, error: any, additional?: Record<string, any>) => {
+export const logError = (
+  context: string,
+  error: any,
+  additional?: Record<string, any>,
+) => {
   try {
     const errorInfo = getErrorInfo(error);
 
     // Create a safe log object with guaranteed string values
     const safeLogData = {
-      message: String(errorInfo.message || 'Unknown error'),
-      name: String(errorInfo.name || 'Unknown'),
-      type: String(errorInfo.type || 'unknown'),
-      ...(additional ? safeCopyObject(additional) : {})
+      message: String(errorInfo.message || "Unknown error"),
+      name: String(errorInfo.name || "Unknown"),
+      type: String(errorInfo.type || "unknown"),
+      ...(additional ? safeCopyObject(additional) : {}),
     };
 
     console.error(`❌ ${context}:`, safeLogData);
 
     // Log stack trace separately for better readability
-    if (errorInfo.stack && typeof errorInfo.stack === 'string') {
+    if (errorInfo.stack && typeof errorInfo.stack === "string") {
       console.error(`Stack trace for ${context}:`, errorInfo.stack);
     }
   } catch (logErrorException) {
@@ -168,20 +184,20 @@ export const logError = (context: string, error: any, additional?: Record<string
  */
 export const handleNetworkError = (error: any): string => {
   const message = getErrorMessage(error);
-  
-  if (error?.name === 'AbortError') {
-    return 'Request timed out. Please try again.';
+
+  if (error?.name === "AbortError") {
+    return "Request timed out. Please try again.";
   }
-  
-  if (message.includes('Failed to fetch') || error?.name === 'TypeError') {
-    return 'Network error. Please check your connection and try again.';
+
+  if (message.includes("Failed to fetch") || error?.name === "TypeError") {
+    return "Network error. Please check your connection and try again.";
   }
-  
-  if (message.includes('body stream already read')) {
-    return 'Request processing error. Please try again.';
+
+  if (message.includes("body stream already read")) {
+    return "Request processing error. Please try again.";
   }
-  
-  return message || 'Network error occurred';
+
+  return message || "Network error occurred";
 };
 
 /**
@@ -189,35 +205,38 @@ export const handleNetworkError = (error: any): string => {
  */
 export const isNetworkError = (error: any): boolean => {
   const message = getErrorMessage(error);
-  
+
   return (
-    error?.name === 'TypeError' ||
-    error?.name === 'AbortError' ||
-    message.includes('Failed to fetch') ||
-    message.includes('Network error') ||
-    message.includes('fetch')
+    error?.name === "TypeError" ||
+    error?.name === "AbortError" ||
+    message.includes("Failed to fetch") ||
+    message.includes("Network error") ||
+    message.includes("fetch")
   );
 };
 
 /**
  * Creates a user-friendly error message from API response errors
  */
-export const getApiErrorMessage = (response: any, defaultMessage: string = 'An error occurred'): string => {
+export const getApiErrorMessage = (
+  response: any,
+  defaultMessage: string = "An error occurred",
+): string => {
   if (response?.data?.error) {
     return response.data.error;
   }
-  
+
   if (response?.data?.message) {
     return response.data.message;
   }
-  
+
   if (response?.error) {
     return response.error;
   }
-  
+
   if (response?.message) {
     return response.message;
   }
-  
+
   return defaultMessage;
 };

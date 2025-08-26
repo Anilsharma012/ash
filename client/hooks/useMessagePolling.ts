@@ -15,7 +15,6 @@ export const useMessagePolling = (conversationId: string | null) => {
 
     const fetchMessages = async () => {
       try {
-
         const response = await fetch(
           `/api/chat/conversations/${conversationId}/messages`,
           {

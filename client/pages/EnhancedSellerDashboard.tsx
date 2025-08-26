@@ -193,9 +193,15 @@ export default function EnhancedSellerDashboard() {
       ]);
 
       // Extract all data first
-      const propertiesData = propertiesRes.data.success ? propertiesRes.data.data : [];
-      const notificationsData = notificationsRes.data.success ? notificationsRes.data.data : [];
-      const messagesData = messagesRes.data.success ? messagesRes.data.data : [];
+      const propertiesData = propertiesRes.data.success
+        ? propertiesRes.data.data
+        : [];
+      const notificationsData = notificationsRes.data.success
+        ? notificationsRes.data.data
+        : [];
+      const messagesData = messagesRes.data.success
+        ? messagesRes.data.data
+        : [];
 
       // Update all state
       if (propertiesRes.data.success) {
@@ -211,7 +217,11 @@ export default function EnhancedSellerDashboard() {
       }
 
       // Calculate stats using fresh data, not stale component state
-      calculateStatsFromFreshData(propertiesData, notificationsData, messagesData);
+      calculateStatsFromFreshData(
+        propertiesData,
+        notificationsData,
+        messagesData,
+      );
 
       // Handle packages
       if (packagesRes.data.success) {
@@ -233,7 +243,7 @@ export default function EnhancedSellerDashboard() {
   const calculateStatsFromFreshData = (
     properties: Property[],
     notifications: Notification[],
-    messages: Message[]
+    messages: Message[],
   ) => {
     const totalViews = properties.reduce((sum, prop) => sum + prop.views, 0);
     const totalInquiries = properties.reduce(
@@ -281,7 +291,7 @@ export default function EnhancedSellerDashboard() {
         notifications.map((n) =>
           (n.id || n._id) === notificationId ? { ...n, isRead: true } : n,
         ),
-        messages
+        messages,
       );
     } catch (error) {
       console.error("Error marking notification as read:", error);
@@ -292,7 +302,9 @@ export default function EnhancedSellerDashboard() {
     try {
       const token = localStorage.getItem("token");
       await api.delete(`/seller/notifications/${notificationId}`, token);
-      const updatedNotifications = notifications.filter((n) => (n.id || n._id) !== notificationId);
+      const updatedNotifications = notifications.filter(
+        (n) => (n.id || n._id) !== notificationId,
+      );
       setNotifications(updatedNotifications);
 
       // Recalculate stats after deletion

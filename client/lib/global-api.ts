@@ -1,7 +1,12 @@
 // Import the existing API URL creation logic
 import { createApiUrl } from "./api";
 import { safeReadResponse } from "./response-utils";
-import { logError, getErrorMessage, handleNetworkError, safeConsoleError } from "./error-utils";
+import {
+  logError,
+  getErrorMessage,
+  handleNetworkError,
+  safeConsoleError,
+} from "./error-utils";
 
 // Rate limiting to prevent rapid API call loops
 const apiCallTracker = new Map<string, { count: number; lastCall: number }>();
@@ -14,7 +19,7 @@ function api(p: string, o: any = {}) {
 
   // Rate limiting check
   const now = Date.now();
-  const callKey = `${p}-${o.method || 'GET'}`;
+  const callKey = `${p}-${o.method || "GET"}`;
   const tracker = apiCallTracker.get(callKey) || { count: 0, lastCall: 0 };
 
   // Reset counter if window has passed
@@ -24,8 +29,13 @@ function api(p: string, o: any = {}) {
 
   // Check if rate limit exceeded
   if (tracker.count >= MAX_CALLS_PER_WINDOW) {
-    const error = new Error(`Rate limit exceeded for ${callKey}. Too many calls in ${RATE_LIMIT_WINDOW}ms.`);
-    logError("Global API rate limit", error, { endpoint: p, callCount: tracker.count });
+    const error = new Error(
+      `Rate limit exceeded for ${callKey}. Too many calls in ${RATE_LIMIT_WINDOW}ms.`,
+    );
+    logError("Global API rate limit", error, {
+      endpoint: p,
+      callCount: tracker.count,
+    });
 
     return Promise.resolve({
       ok: false,
@@ -34,13 +44,13 @@ function api(p: string, o: any = {}) {
       data: {
         success: false,
         error: "Too many requests. Please wait a moment and try again.",
-        errorType: 'RateLimitError'
+        errorType: "RateLimitError",
       },
       json: {
         success: false,
         error: "Too many requests. Please wait a moment and try again.",
-        errorType: 'RateLimitError'
-      }
+        errorType: "RateLimitError",
+      },
     });
   }
 
@@ -58,13 +68,13 @@ function api(p: string, o: any = {}) {
     method: o.method || "GET",
     hasToken: !!t,
     hasBody: !!o.body,
-    callCount: tracker.count
+    callCount: tracker.count,
   });
 
   // Handle body - if it's already a string, use it as-is, otherwise stringify
   let bodyContent;
   if (o.body) {
-    if (typeof o.body === 'string') {
+    if (typeof o.body === "string") {
       bodyContent = o.body;
     } else {
       bodyContent = JSON.stringify(o.body);
@@ -79,55 +89,57 @@ function api(p: string, o: any = {}) {
       ...(t ? { Authorization: `Bearer ${t}` } : {}),
     },
     body: bodyContent,
-  }).then(async (r) => {
-    console.log("✅ Global API response:", {
-      url: url,
-      status: r.status,
-      ok: r.ok,
-      statusText: r.statusText
-    });
+  })
+    .then(async (r) => {
+      console.log("✅ Global API response:", {
+        url: url,
+        status: r.status,
+        ok: r.ok,
+        statusText: r.statusText,
+      });
 
-    const { ok, status, data } = await safeReadResponse(r);
+      const { ok, status, data } = await safeReadResponse(r);
 
-    return {
-      ok,
-      status,
-      success: ok,
-      data: data,
-      json: data, // Keep for compatibility
-    };
-  }).catch(error => {
-    // Use consistent error logging - avoid [object Object] display
-    const errorMessage = getErrorMessage(error);
-    const userMessage = handleNetworkError(error);
+      return {
+        ok,
+        status,
+        success: ok,
+        data: data,
+        json: data, // Keep for compatibility
+      };
+    })
+    .catch((error) => {
+      // Use consistent error logging - avoid [object Object] display
+      const errorMessage = getErrorMessage(error);
+      const userMessage = handleNetworkError(error);
 
-    logError("Global API error", error, {
-      url: url,
-      endpoint: p,
-      errorMessage: errorMessage
-    });
+      logError("Global API error", error, {
+        url: url,
+        endpoint: p,
+        errorMessage: errorMessage,
+      });
 
-    // Return a failed response instead of throwing
-    const failedResponse = {
-      ok: false,
-      status: 0,
-      success: false,
-      data: {
+      // Return a failed response instead of throwing
+      const failedResponse = {
+        ok: false,
+        status: 0,
         success: false,
-        error: userMessage,
-        originalError: errorMessage,
-        errorType: error?.name || 'NetworkError'
-      },
-      json: {
-        success: false,
-        error: userMessage,
-        originalError: errorMessage,
-        errorType: error?.name || 'NetworkError'
-      }
-    };
+        data: {
+          success: false,
+          error: userMessage,
+          originalError: errorMessage,
+          errorType: error?.name || "NetworkError",
+        },
+        json: {
+          success: false,
+          error: userMessage,
+          originalError: errorMessage,
+          errorType: error?.name || "NetworkError",
+        },
+      };
 
-    return failedResponse;
-  });
+      return failedResponse;
+    });
 }
 
 // Make it globally available

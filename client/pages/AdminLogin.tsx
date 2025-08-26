@@ -34,12 +34,12 @@ export default function AdminLogin() {
         loginData.phone = phone;
       }
 
-    const response = await fetch(createApiUrl("auth/login"), {
+      const response = await fetch(createApiUrl("auth/login"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-         credentials: "include",
+        credentials: "include",
         body: JSON.stringify(loginData),
       });
 

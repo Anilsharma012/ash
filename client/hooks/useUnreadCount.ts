@@ -13,7 +13,6 @@ export const useUnreadCount = () => {
 
     const fetchUnreadCount = async () => {
       try {
-
         const response = await fetch("/api/chat/unread-count", {
           headers: {
             Authorization: `Bearer ${token}`,

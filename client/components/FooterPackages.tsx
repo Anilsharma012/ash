@@ -44,12 +44,18 @@ export default function FooterPackages() {
         );
         setPackages(footerPackages);
       } else {
-        console.warn("Failed to fetch footer packages:", data.error || "Unknown error");
+        console.warn(
+          "Failed to fetch footer packages:",
+          data.error || "Unknown error",
+        );
       }
     } catch (error: any) {
       // Only log errors if it's not a rate limit error to avoid spam
       const errorMessage = error?.message || String(error);
-      if (!errorMessage.includes("Rate limit") && !errorMessage.includes("Too many requests")) {
+      if (
+        !errorMessage.includes("Rate limit") &&
+        !errorMessage.includes("Too many requests")
+      ) {
         logError("Error fetching footer packages", error);
       }
       setPackages([]);
