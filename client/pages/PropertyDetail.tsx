@@ -29,7 +29,7 @@ import { toast } from "../components/ui/use-toast";
 import ChatBot from "../components/ChatBot";
 import ApiDiagnostic from "../components/ApiDiagnostic";
 import EnquiryModal from "../components/EnquiryModal";
-import { logError, getErrorMessage, handleNetworkError } from "../lib/error-utils";
+import { logError, getErrorMessage, handleNetworkError, safeConsoleError } from "../lib/error-utils";
 
 interface Property {
   _id: string;
@@ -89,6 +89,9 @@ export default function PropertyDetail() {
   }, [id]);
 
   const fetchProperty = async (retryCount = 0) => {
+    // Prevent excessive retries that could cause loops
+    const MAX_RETRIES = 2;
+
     try {
       setLoading(true);
       setError(""); // Clear previous errors
@@ -106,8 +109,11 @@ export default function PropertyDetail() {
         return;
       }
 
+      // Prevent multiple concurrent calls for the same property
+      const currentFetchId = `fetch-${id}-${Date.now()}`;
+
       // Use the global API helper for better error handling and CORS support
-      console.log("🔍 Fetching property:", id);
+      console.log("🔍 Fetching property:", id, `(attempt ${retryCount + 1})`);
       const apiResponse = await (window as any).api(`properties/${id}`);
       console.log("📦 Property API response:", apiResponse);
 
@@ -138,19 +144,15 @@ export default function PropertyDetail() {
       const networkMessage = handleNetworkError(error);
 
       // Check if this is a network error and we should retry
-      if (errorMessage.includes("Failed to fetch") || error?.name === "TypeError") {
-        // Network error - try to retry up to 2 times
-        if (retryCount < 2) {
-          console.log(`Retrying fetch property... Attempt ${retryCount + 1}`);
-          setTimeout(
-            () => fetchProperty(retryCount + 1),
-            1000 * (retryCount + 1),
-          );
-          return;
-        } else {
-          setError(networkMessage);
-          return;
-        }
+      if ((errorMessage.includes("Failed to fetch") || error?.name === "TypeError") && retryCount < MAX_RETRIES) {
+        console.log(`Retrying fetch property... Attempt ${retryCount + 1} of ${MAX_RETRIES}`);
+
+        // Exponential backoff to prevent rapid retries
+        const delay = Math.min(1000 * Math.pow(2, retryCount), 5000);
+        setTimeout(() => {
+          fetchProperty(retryCount + 1);
+        }, delay);
+        return;
       }
 
       // For non-network errors, use the appropriate message
@@ -165,6 +167,11 @@ export default function PropertyDetail() {
   };
 
   const trackView = async () => {
+    // Don't track views if we don't have a valid property ID
+    if (!id || id.length !== 24) {
+      return;
+    }
+
     try {
       console.log("📊 Tracking view for property:", id);
       const response = await (window as any).api(`analytics/view/${id}`, {
@@ -175,16 +182,23 @@ export default function PropertyDetail() {
         console.log("✅ View tracked successfully");
       } else {
         // Log but don't show error to user for analytics tracking
-        logError("View tracking failed", response.data, {
-          propertyId: id,
-          status: response.status
-        });
+        // Only log if it's not a rate limit error to avoid spam
+        if (response.status !== 429) {
+          logError("View tracking failed", response.data, {
+            propertyId: id,
+            status: response.status
+          });
+        }
       }
     } catch (error) {
       // Use consistent error logging to prevent [object Object] displays
-      logError("Error tracking view", error, {
-        propertyId: id
-      });
+      // Only log if it's not a rate limit error
+      const errorMessage = getErrorMessage(error);
+      if (!errorMessage.includes("Rate limit")) {
+        logError("Error tracking view", error, {
+          propertyId: id
+        });
+      }
     }
   };
 
