@@ -15,9 +15,9 @@ import {
   Eye,
   ChevronLeft,
   ChevronRight,
-  ArrowLeft,
 } from "lucide-react";
 import { Button } from "../components/ui/button";
+import { BackButton } from "../components/ui/back-button";
 import { Badge } from "../components/ui/badge";
 import {
   Card,
@@ -300,17 +300,10 @@ export default function PropertyDetail() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <div className="bg-white border-b sticky top-0 z-10">
+      <div className="bg-white border-b sticky top-0 z-header">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
-            <Button
-              variant="ghost"
-              onClick={() => navigate(-1)}
-              className="flex items-center"
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
+            <BackButton />
             <div className="flex items-center space-x-2">
               <Button
                 variant="ghost"
