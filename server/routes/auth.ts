@@ -10,44 +10,6 @@ import { sendWelcomeNotification } from "./notifications";
 const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key";
 const SALT_ROUNDS = 10;
 
-// SMS Configuration - You can integrate Twilio, AWS SNS, or other SMS providers
-const SMS_ENABLED = process.env.SMS_ENABLED === "true";
-const DEMO_MODE = process.env.NODE_ENV !== "production" || !SMS_ENABLED;
-
-// Function to send actual SMS (placeholder for real SMS integration)
-async function sendSMSMessage(phone: string, message: string): Promise<boolean> {
-  // TODO: Integrate with your preferred SMS provider
-  // Example for Twilio:
-  /*
-  const twilio = require('twilio');
-  const client = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
-  
-  try {
-    await client.messages.create({
-      body: message,
-      from: process.env.TWILIO_PHONE_NUMBER,
-      to: phone
-    });
-    return true;
-  } catch (error) {
-    console.error('SMS send failed:', error);
-    return false;
-  }
-  */
-  
-  // For now, just log the message (demo mode)
-  console.log(`📱 SMS to ${phone}: ${message}`);
-  return true;
-}
-
-// Generate random 6-digit OTP
-function generateOTP(): string {
-  if (DEMO_MODE) {
-    return "123456"; // Fixed OTP for demo/development
-  }
-  return Math.floor(100000 + Math.random() * 900000).toString();
-}
-
 // Register new user (seller, agent, or buyer)
 export const registerUser: RequestHandler = async (req, res) => {
   try {
@@ -388,7 +350,7 @@ export const loginUser: RequestHandler = async (req, res) => {
   }
 };
 
-// Send OTP with enhanced user guidance
+// Send OTP (placeholder - integrate with SMS service)
 export const sendOTP: RequestHandler = async (req, res) => {
   try {
     const { phone } = req.body;
@@ -400,65 +362,27 @@ export const sendOTP: RequestHandler = async (req, res) => {
       });
     }
 
-    // Clean and validate phone number
-    const cleanPhone = phone.replace(/\D/g, "");
-    if (cleanPhone.length < 10) {
-      return res.status(400).json({
-        success: false,
-        error: "Please enter a valid phone number",
-      });
-    }
-
-    // Format phone number
-    const formattedPhone = cleanPhone.length === 10 ? `+91${cleanPhone}` : `+${cleanPhone}`;
-
-    // Generate OTP
-    const otp = generateOTP();
+    // Generate 6-digit OTP (for demo, always use 123456)
+    const otp = "123456"; // Fixed OTP for demo purposes
 
     // Store OTP in database (with expiry)
     const db = getDatabase();
 
     // Remove any existing OTPs for this phone
-    await db.collection("otps").deleteMany({ phone: formattedPhone });
+    await db.collection("otps").deleteMany({ phone });
 
     await db.collection("otps").insertOne({
-      phone: formattedPhone,
+      phone,
       otp,
       createdAt: new Date(),
       expiresAt: new Date(Date.now() + 10 * 60 * 1000), // 10 minutes
-      attempts: 0, // Track verification attempts
     });
 
-    // Send SMS if enabled
-    let smsResult = null;
-    if (DEMO_MODE) {
-      console.log(`📱 DEMO MODE - OTP for ${formattedPhone}: ${otp}`);
-      smsResult = true;
-    } else {
-      const message = `Your Aashish Properties verification code is: ${otp}. Valid for 10 minutes. Do not share with anyone.`;
-      smsResult = await sendSMSMessage(formattedPhone, message);
-    }
+    console.log(`OTP for ${phone}: ${otp}`);
 
-    // Prepare response based on mode
-    const response: ApiResponse<{ 
-      message: string; 
-      demoMode?: boolean; 
-      demoOTP?: string;
-      expiresIn?: number;
-    }> = {
+    const response: ApiResponse<{ message: string }> = {
       success: true,
-      data: {
-        message: DEMO_MODE 
-          ? "Demo mode: Use the provided OTP to login" 
-          : smsResult 
-            ? "OTP sent successfully" 
-            : "OTP generated but SMS delivery failed",
-        ...(DEMO_MODE && { 
-          demoMode: true, 
-          demoOTP: otp,
-          expiresIn: 10 * 60 // 10 minutes in seconds
-        })
-      },
+      data: { message: "OTP sent successfully" },
     };
 
     res.json(response);
@@ -471,7 +395,7 @@ export const sendOTP: RequestHandler = async (req, res) => {
   }
 };
 
-// Verify OTP with improved security and user experience
+// Verify OTP
 export const verifyOTP: RequestHandler = async (req, res) => {
   try {
     const { phone, otp } = req.body;
@@ -483,64 +407,36 @@ export const verifyOTP: RequestHandler = async (req, res) => {
       });
     }
 
-    // Clean phone number
-    const cleanPhone = phone.replace(/\D/g, "");
-    const formattedPhone = cleanPhone.length === 10 ? `+91${cleanPhone}` : `+${cleanPhone}`;
-
     const db = getDatabase();
 
-    // Find valid OTP and check attempts
+    // Find valid OTP
     const otpRecord = await db.collection("otps").findOne({
-      phone: formattedPhone,
+      phone,
+      otp,
       expiresAt: { $gt: new Date() },
     });
 
     if (!otpRecord) {
       return res.status(400).json({
         success: false,
-        error: "OTP expired or not found. Please request a new OTP.",
+        error: "Invalid or expired OTP",
       });
     }
 
-    // Check if too many attempts
-    if (otpRecord.attempts >= 5) {
-      await db.collection("otps").deleteOne({ _id: otpRecord._id });
-      return res.status(400).json({
-        success: false,
-        error: "Too many failed attempts. Please request a new OTP.",
-      });
-    }
-
-    // Verify OTP
-    if (otpRecord.otp !== otp) {
-      // Increment attempts
-      await db.collection("otps").updateOne(
-        { _id: otpRecord._id },
-        { $inc: { attempts: 1 } }
-      );
-
-      const remainingAttempts = 5 - (otpRecord.attempts + 1);
-      return res.status(400).json({
-        success: false,
-        error: `Invalid OTP. ${remainingAttempts} attempts remaining.`,
-      });
-    }
-
-    // OTP is valid - delete it
+    // Delete used OTP
     await db.collection("otps").deleteOne({ _id: otpRecord._id });
 
     // Check if user exists
-    let user = await db.collection("users").findOne({ phone: formattedPhone });
+    let user = await db.collection("users").findOne({ phone });
 
     if (!user) {
       // Create new user for OTP login
       const newUser: Omit<User, "_id"> = {
-        name: `User-${cleanPhone.slice(-4)}`, // Better default name
+        name: phone, // Use phone as name initially
         email: "",
-        phone: formattedPhone,
+        phone,
         password: "", // No password for OTP users
         userType: "seller",
-        phoneVerified: true, // Mark phone as verified
         preferences: {
           propertyTypes: [],
           priceRange: { min: 0, max: 10000000 },
@@ -564,30 +460,17 @@ export const verifyOTP: RequestHandler = async (req, res) => {
         console.warn("⚠️ Failed to send welcome notification:", notificationError);
         // Don't fail registration if notification fails
       }
-    } else {
-      // Update existing user's phone verification status
-      await db.collection("users").updateOne(
-        { _id: user._id },
-        { 
-          $set: { 
-            phoneVerified: true,
-            lastLogin: new Date(),
-            updatedAt: new Date()
-          } 
-        }
-      );
     }
 
-    // Generate JWT token with extended expiry for OTP users
+    // Generate JWT token
     const token = jwt.sign(
       {
         userId: user._id.toString(),
         userType: user.userType,
         email: user.email,
-        phoneVerified: true,
       },
       JWT_SECRET,
-      { expiresIn: "30d" }, // Longer expiry for OTP users
+      { expiresIn: "7d" },
     );
 
     const response: ApiResponse<{
@@ -603,10 +486,9 @@ export const verifyOTP: RequestHandler = async (req, res) => {
           email: user.email,
           phone: user.phone,
           userType: user.userType,
-          phoneVerified: true,
         },
       },
-      message: "Phone number verified successfully!",
+      message: "OTP verified successfully",
     };
 
     res.json(response);
@@ -723,7 +605,6 @@ export const googleAuth: RequestHandler = async (req, res) => {
         phone: "", // Google doesn't provide phone by default
         password: "", // No password for Google users
         userType: userType,
-        emailVerified: true, // Google users are email verified
         preferences: {
           propertyTypes: [],
           priceRange: { min: 0, max: 10000000 },
@@ -760,17 +641,6 @@ export const googleAuth: RequestHandler = async (req, res) => {
         console.warn("⚠️ Failed to send welcome notification:", notificationError);
         // Don't fail registration if notification fails
       }
-    } else {
-      // Update last login
-      await db.collection("users").updateOne(
-        { _id: user._id },
-        { 
-          $set: { 
-            lastLogin: new Date(),
-            updatedAt: new Date()
-          } 
-        }
-      );
     }
 
     // Generate JWT token
