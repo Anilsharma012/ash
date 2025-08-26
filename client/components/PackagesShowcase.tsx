@@ -23,16 +23,19 @@ export default function PackagesShowcase() {
 
   // Prevent multiple simultaneous fetch calls
   const fetchingRef = React.useRef(false);
+  const lastFetchTime = React.useRef(0);
+  const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes cache
+  const REFRESH_INTERVAL = 10 * 60 * 1000; // 10 minutes refresh interval
 
   useEffect(() => {
     fetchPackages();
 
-    // Set up periodic refresh every 60 seconds to catch admin updates
+    // Set up periodic refresh every 10 minutes (reduced from 60 seconds)
     const interval = setInterval(() => {
       if (!fetchingRef.current) {
         fetchPackages();
       }
-    }, 60000);
+    }, REFRESH_INTERVAL);
 
     return () => clearInterval(interval);
   }, []);
@@ -42,10 +45,17 @@ export default function PackagesShowcase() {
       return; // Already fetching, prevent duplicate calls
     }
 
+    // Check if we have recent cached data
+    const now = Date.now();
+    if (now - lastFetchTime.current < CACHE_DURATION && packages.length > 0) {
+      return; // Use cached data
+    }
+
     try {
       fetchingRef.current = true;
-      setLoading(true);
+      setLoading(packages.length === 0); // Only show loading for initial load
       setError(null);
+      lastFetchTime.current = now;
 
       // Use the global API function as specified by user
       const response = await (window as any).api("/plans?isActive=true");
@@ -65,11 +75,15 @@ export default function PackagesShowcase() {
         setPackages([]);
       }
     } catch (error: any) {
-      logError("Error fetching packages", error);
+      // Only log errors if it's not a rate limit error to avoid spam
       const errorMessage = getErrorMessage(error);
-      setError(`Failed to load packages: ${errorMessage}`);
-      // Don't clear packages on error to avoid hiding the component
+      if (!errorMessage.includes("Rate limit") && !errorMessage.includes("Too many requests")) {
+        logError("Error fetching packages", error);
+      }
+
+      // Only set error state for initial load, not for background refreshes
       if (packages.length === 0) {
+        setError(`Failed to load packages: ${errorMessage}`);
         setPackages([]);
       }
     } finally {
