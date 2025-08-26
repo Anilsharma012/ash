@@ -176,8 +176,21 @@ export class PhoneAuthService {
       case "auth/captcha-check-failed":
         message = "reCAPTCHA verification failed. Please try again.";
         break;
+      case "auth/network-request-failed":
+        message = "Network error. Please check your internet connection and try again.";
+        break;
+      case "auth/billing-not-enabled":
+        message = "Firebase billing must be enabled for phone authentication.";
+        break;
+      case "auth/app-not-authorized":
+        message = "This domain is not authorized for Firebase authentication.";
+        break;
+      case "auth/unauthorized-domain":
+        message = "This domain is not authorized for Firebase authentication.";
+        break;
       default:
         message = error.message || "Authentication failed";
+        console.error("Unhandled Firebase auth error:", error.code, error.message);
     }
 
     return new Error(message);
