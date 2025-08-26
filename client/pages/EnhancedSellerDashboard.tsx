@@ -78,7 +78,8 @@ import OLXStyleHeader from "../components/OLXStyleHeader";
 import BottomNavigation from "../components/BottomNavigation";
 
 interface Notification {
-  _id: string;
+  id: string; // Changed from _id to id for consistency with server response
+  _id?: string; // Keep for backwards compatibility
   title: string;
   message: string;
   type: "approval" | "rejection" | "account" | "general";
@@ -270,8 +271,17 @@ export default function EnhancedSellerDashboard() {
       await api.put(`/seller/notifications/${notificationId}/read`, {}, token);
       setNotifications(
         notifications.map((n) =>
-          n._id === notificationId ? { ...n, isRead: true } : n,
+          (n.id || n._id) === notificationId ? { ...n, isRead: true } : n,
         ),
+      );
+
+      // Recalculate stats after marking as read
+      calculateStatsFromFreshData(
+        properties,
+        notifications.map((n) =>
+          (n.id || n._id) === notificationId ? { ...n, isRead: true } : n,
+        ),
+        messages
       );
     } catch (error) {
       console.error("Error marking notification as read:", error);
@@ -282,7 +292,11 @@ export default function EnhancedSellerDashboard() {
     try {
       const token = localStorage.getItem("token");
       await api.delete(`/seller/notifications/${notificationId}`, token);
-      setNotifications(notifications.filter((n) => n._id !== notificationId));
+      const updatedNotifications = notifications.filter((n) => (n.id || n._id) !== notificationId);
+      setNotifications(updatedNotifications);
+
+      // Recalculate stats after deletion
+      calculateStatsFromFreshData(properties, updatedNotifications, messages);
     } catch (error) {
       console.error("Error deleting notification:", error);
     }
