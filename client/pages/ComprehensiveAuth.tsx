@@ -247,49 +247,21 @@ const ComprehensiveAuth = () => {
     setError("");
 
     try {
-      const response = await fetch("/api/auth/verify-otp", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          phone: formData.phone,
-          otp: formData.otp,
-        }),
+      const { data } = await api.post("auth/verify-otp", {
+        phone: formData.phone,
+        otp: formData.otp,
       });
 
-      let data;
-      try {
-        data = await response.json();
-      } catch (parseError) {
-        console.error("Failed to parse OTP verify response:", parseError);
-        throw new Error("Invalid response from server");
-      }
-
-      if (response.ok && data.success) {
+      if (data?.success) {
         const { token, user } = data.data;
         login(token, user);
         redirectToCorrectDashboard(user.userType);
       } else {
-        setError(data.error || "Invalid OTP");
+        setError(data?.error || "Invalid OTP");
       }
     } catch (error: any) {
       console.error("OTP verification error:", error);
-      // Fallback for demo
-      if (formData.otp === "123456" || formData.otp.length === 6) {
-        const mockUser = {
-          id: "otp-" + Date.now(),
-          name: formData.phone,
-          email: "",
-          phone: formData.phone,
-          userType: "seller",
-        };
-        const mockToken = "otp-token-" + Date.now();
-        login(mockToken, mockUser);
-        redirectToCorrectDashboard("seller");
-      } else {
-        setError("Invalid OTP. Use 123456 for demo");
-      }
+      setError(error?.message || "Invalid response from server");
     } finally {
       setLoading(false);
     }
