@@ -191,21 +191,26 @@ export default function EnhancedSellerDashboard() {
         api.get("/seller/payments", token),
       ]);
 
-      // Handle properties
+      // Extract all data first
+      const propertiesData = propertiesRes.data.success ? propertiesRes.data.data : [];
+      const notificationsData = notificationsRes.data.success ? notificationsRes.data.data : [];
+      const messagesData = messagesRes.data.success ? messagesRes.data.data : [];
+
+      // Update all state
       if (propertiesRes.data.success) {
-        setProperties(propertiesRes.data.data);
-        calculateStats(propertiesRes.data.data);
+        setProperties(propertiesData);
       }
 
-      // Handle notifications
       if (notificationsRes.data.success) {
-        setNotifications(notificationsRes.data.data);
+        setNotifications(notificationsData);
       }
 
-      // Handle messages
       if (messagesRes.data.success) {
-        setMessages(messagesRes.data.data);
+        setMessages(messagesData);
       }
+
+      // Calculate stats using fresh data, not stale component state
+      calculateStatsFromFreshData(propertiesData, notificationsData, messagesData);
 
       // Handle packages
       if (packagesRes.data.success) {
@@ -224,7 +229,11 @@ export default function EnhancedSellerDashboard() {
     }
   };
 
-  const calculateStats = (properties: Property[]) => {
+  const calculateStatsFromFreshData = (
+    properties: Property[],
+    notifications: Notification[],
+    messages: Message[]
+  ) => {
     const totalViews = properties.reduce((sum, prop) => sum + prop.views, 0);
     const totalInquiries = properties.reduce(
       (sum, prop) => sum + prop.inquiries,
@@ -248,6 +257,11 @@ export default function EnhancedSellerDashboard() {
       profileViews: Math.floor(Math.random() * 500) + 100, // Mock data
       premiumListings: properties.filter((p) => p.isPremium).length,
     });
+  };
+
+  // Keep the old calculateStats for backwards compatibility (recalculates from current state)
+  const calculateStats = (properties: Property[]) => {
+    calculateStatsFromFreshData(properties, notifications, messages);
   };
 
   const markNotificationAsRead = async (notificationId: string) => {
