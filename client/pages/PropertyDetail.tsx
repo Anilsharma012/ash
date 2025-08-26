@@ -29,6 +29,7 @@ import { toast } from "../components/ui/use-toast";
 import ChatBot from "../components/ChatBot";
 import ApiDiagnostic from "../components/ApiDiagnostic";
 import EnquiryModal from "../components/EnquiryModal";
+import { logError, getErrorMessage, handleNetworkError } from "../lib/error-utils";
 
 interface Property {
   _id: string;
@@ -126,15 +127,18 @@ export default function PropertyDetail() {
         setError(errorData.error || "Failed to load property");
       }
     } catch (error: any) {
-      console.error("Error fetching property:", error);
+      // Use consistent error logging to prevent [object Object] displays
+      logError("Error fetching property", error, {
+        propertyId: id,
+        retryCount: retryCount
+      });
 
-      // Provide more specific error messages based on error type
-      let errorMessage = "Failed to load property";
+      // Get user-friendly error message
+      const errorMessage = getErrorMessage(error);
+      const networkMessage = handleNetworkError(error);
 
-      if (
-        error.name === "TypeError" &&
-        error.message.includes("Failed to fetch")
-      ) {
+      // Check if this is a network error and we should retry
+      if (errorMessage.includes("Failed to fetch") || error?.name === "TypeError") {
         // Network error - try to retry up to 2 times
         if (retryCount < 2) {
           console.log(`Retrying fetch property... Attempt ${retryCount + 1}`);
@@ -144,16 +148,17 @@ export default function PropertyDetail() {
           );
           return;
         } else {
-          errorMessage =
-            "Network error. Please check your internet connection and try again.";
+          setError(networkMessage);
+          return;
         }
-      } else if (error.message.includes("Invalid JSON")) {
-        errorMessage = "Server error. Please try again later.";
-      } else if (error.message) {
-        errorMessage = error.message;
       }
 
-      setError(errorMessage);
+      // For non-network errors, use the appropriate message
+      if (errorMessage.includes("Invalid JSON")) {
+        setError("Server error. Please try again later.");
+      } else {
+        setError(networkMessage || "Failed to load property");
+      }
     } finally {
       setLoading(false);
     }
@@ -162,20 +167,37 @@ export default function PropertyDetail() {
   const trackView = async () => {
     try {
       console.log("📊 Tracking view for property:", id);
-      await (window as any).api(`analytics/view/${id}`, {
+      const response = await (window as any).api(`analytics/view/${id}`, {
         method: "POST",
       });
-      console.log("✅ View tracked successfully");
+
+      if (response.ok) {
+        console.log("✅ View tracked successfully");
+      } else {
+        // Log but don't show error to user for analytics tracking
+        logError("View tracking failed", response.data, {
+          propertyId: id,
+          status: response.status
+        });
+      }
     } catch (error) {
-      console.error("Error tracking view:", error);
+      // Use consistent error logging to prevent [object Object] displays
+      logError("Error tracking view", error, {
+        propertyId: id
+      });
     }
   };
 
   const handleCall = (phoneNumber: string) => {
-    // Track phone click
+    // Track phone click with proper error handling
     (window as any)
       .api(`analytics/phone/${id}`, { method: "POST" })
-      .catch(console.error);
+      .catch((error: any) => {
+        logError("Phone tracking failed", error, {
+          propertyId: id,
+          phoneNumber: phoneNumber
+        });
+      });
     window.open(`tel:${phoneNumber}`, "_self");
   };
 
