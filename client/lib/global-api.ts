@@ -61,8 +61,22 @@ function api(p: string, o: any = {}) {
       stack: error.stack
     });
 
-    // Re-throw the error so the calling code can handle it
-    throw error;
+    // Return a failed response instead of throwing
+    return {
+      ok: false,
+      status: 0,
+      success: false,
+      data: {
+        success: false,
+        error: error.message || 'Network error occurred',
+        errorType: error.name || 'NetworkError'
+      },
+      json: {
+        success: false,
+        error: error.message || 'Network error occurred',
+        errorType: error.name || 'NetworkError'
+      }
+    };
   });
 }
 
