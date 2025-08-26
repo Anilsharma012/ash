@@ -54,18 +54,18 @@ function api(p: string, o: any = {}) {
       json: data, // Keep for compatibility
     };
   }).catch(error => {
-    // Use consistent error logging
+    // Use consistent error logging - avoid [object Object] display
+    const errorMessage = getErrorMessage(error);
+    const userMessage = handleNetworkError(error);
+
     logError("Global API error", error, {
       url: url,
-      endpoint: p
+      endpoint: p,
+      errorMessage: errorMessage
     });
 
-    // Get user-friendly error message
-    const userMessage = handleNetworkError(error);
-    const errorMessage = getErrorMessage(error);
-
     // Return a failed response instead of throwing
-    return {
+    const failedResponse = {
       ok: false,
       status: 0,
       success: false,
@@ -82,6 +82,8 @@ function api(p: string, o: any = {}) {
         errorType: error?.name || 'NetworkError'
       }
     };
+
+    return failedResponse;
   });
 }
 
