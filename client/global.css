@@ -54,6 +54,15 @@
     --sidebar-border: 220 13% 91%;
 
     --sidebar-ring: 217.2 91.2% 59.8%;
+
+    /* Z-index layering system */
+    --z-back-button: 30;
+    --z-header: 40;
+    --z-bottom-nav: 50;
+    --z-sidebar: 60;
+    --z-overlay: 70;
+    --z-modal: 80;
+    --z-tooltip: 90;
   }
 
   .dark {
