@@ -1,5 +1,7 @@
 import { RequestHandler } from "express";
 import jwt from "jsonwebtoken";
+import { getDatabase } from "../db/mongodb";
+import { initFirebaseAdmin, verifyFirebaseIdToken } from "../utils/firebaseAdmin";
 
 const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key";
 
@@ -10,7 +12,7 @@ export interface AuthenticatedRequest extends Request {
   role?: string;
 }
 
-export const authenticateToken: RequestHandler = (req, res, next) => {
+export const authenticateToken: RequestHandler = async (req, res, next) => {
   const authHeader = req.headers["authorization"];
   const token = authHeader && authHeader.split(" ")[1]; // Bearer TOKEN
 
@@ -21,20 +23,76 @@ export const authenticateToken: RequestHandler = (req, res, next) => {
     });
   }
 
-  jwt.verify(token, JWT_SECRET, (err: any, decoded: any) => {
-    if (err) {
-      return res.status(403).json({
-        success: false,
-        error: "Invalid or expired token",
-      });
-    }
-
+  // First try native JWT
+  try {
+    const decoded: any = jwt.verify(token, JWT_SECRET);
     (req as any).userId = decoded.userId;
     (req as any).userType = decoded.userType;
     (req as any).email = decoded.email;
     (req as any).role = decoded.role;
-    next();
-  });
+    return next();
+  } catch (e) {
+    // continue to Firebase fallback
+  }
+
+  // Fallback: verify as Firebase ID token
+  try {
+    initFirebaseAdmin();
+    const decoded: any = await verifyFirebaseIdToken(token);
+
+    const db = getDatabase();
+    const email = decoded.email || "";
+    const phone = decoded.phone_number || "";
+    const firebaseUid = decoded.uid;
+
+    let user = await db.collection("users").findOne({
+      $or: [
+        { email: { $eq: email, $ne: "" } },
+        { phone: { $eq: phone, $ne: "" } },
+        { firebaseUid },
+      ],
+    });
+
+    if (!user) {
+      const newUser = {
+        name: email?.split("@")[0] || phone || "User",
+        email,
+        phone,
+        password: "",
+        userType: "seller",
+        firebaseUid,
+        phoneVerified: !!phone,
+        emailVerified: !!email,
+        preferences: {
+          propertyTypes: [],
+          priceRange: { min: 0, max: 10000000 },
+          locations: [],
+        },
+        favorites: [],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      } as any;
+      const result = await db.collection("users").insertOne(newUser);
+      user = { _id: result.insertedId, ...newUser } as any;
+    } else {
+      await db.collection("users").updateOne(
+        { _id: user._id },
+        { $set: { lastLogin: new Date(), updatedAt: new Date(), firebaseUid } },
+      );
+    }
+
+    (req as any).userId = user._id.toString();
+    (req as any).userType = user.userType || "seller";
+    (req as any).email = user.email;
+    (req as any).role = user.role || user.userType;
+
+    return next();
+  } catch (err) {
+    return res.status(403).json({
+      success: false,
+      error: "Invalid or expired token",
+    });
+  }
 };
 
 export const requireAdmin: RequestHandler = (req, res, next) => {
