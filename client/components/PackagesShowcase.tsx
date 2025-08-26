@@ -14,6 +14,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { AdPackage } from "@shared/types";
+import { logError, getErrorMessage } from "../lib/error-utils";
 
 export default function PackagesShowcase() {
   const [packages, setPackages] = useState<AdPackage[]>([]);
@@ -64,9 +65,9 @@ export default function PackagesShowcase() {
         setPackages([]);
       }
     } catch (error: any) {
-      console.error("Error fetching packages:", error);
-      const errorMessage = error?.message || error?.toString() || "Failed to load packages";
-      setError(errorMessage);
+      logError("Error fetching packages", error);
+      const errorMessage = getErrorMessage(error);
+      setError(`Failed to load packages: ${errorMessage}`);
       // Don't clear packages on error to avoid hiding the component
       if (packages.length === 0) {
         setPackages([]);
