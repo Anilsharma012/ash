@@ -1,6 +1,7 @@
 // Import the existing API URL creation logic
 import { createApiUrl } from "./api";
 import { safeReadResponse } from "./response-utils";
+import { logError, getErrorMessage, handleNetworkError } from "./error-utils";
 
 // Make API helper available globally
 function api(p: string, o: any = {}) {
@@ -53,13 +54,15 @@ function api(p: string, o: any = {}) {
       json: data, // Keep for compatibility
     };
   }).catch(error => {
-    console.error("❌ Global API error:", {
+    // Use consistent error logging
+    logError("Global API error", error, {
       url: url,
-      endpoint: p,
-      error: error.message,
-      name: error.name,
-      stack: error.stack
+      endpoint: p
     });
+
+    // Get user-friendly error message
+    const userMessage = handleNetworkError(error);
+    const errorMessage = getErrorMessage(error);
 
     // Return a failed response instead of throwing
     return {
@@ -68,13 +71,15 @@ function api(p: string, o: any = {}) {
       success: false,
       data: {
         success: false,
-        error: error.message || 'Network error occurred',
-        errorType: error.name || 'NetworkError'
+        error: userMessage,
+        originalError: errorMessage,
+        errorType: error?.name || 'NetworkError'
       },
       json: {
         success: false,
-        error: error.message || 'Network error occurred',
-        errorType: error.name || 'NetworkError'
+        error: userMessage,
+        originalError: errorMessage,
+        errorType: error?.name || 'NetworkError'
       }
     };
   });
