@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ArrowLeft, Phone, Mail, AlertCircle } from "lucide-react";
+import { Phone, Mail, AlertCircle } from "lucide-react";
 import Header from "../components/Header";
+import { BackButton } from "../components/ui/back-button";
 import BottomNavigation from "../components/BottomNavigation";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -172,12 +173,7 @@ export default function Login() {
       <div className="px-4 py-8">
         {/* Header */}
         <div className="flex items-center mb-8">
-          <button
-            onClick={() => window.history.back()}
-            className="mr-4 p-2 bg-white rounded-full shadow-md"
-          >
-            <ArrowLeft className="h-5 w-5 text-gray-700" />
-          </button>
+          <BackButton variant="icon" className="mr-4" useHistory />
           <div>
             <h1 className="text-2xl font-bold text-gray-900">
               {isLogin ? "Login" : "Sign Up"}
