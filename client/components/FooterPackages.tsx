@@ -27,8 +27,10 @@ export default function FooterPackages() {
           (pkg: AdPackage) => pkg.placement === "footer",
         );
         setPackages(footerPackages);
+      } else {
+        console.warn("Failed to fetch footer packages:", data.error || "Unknown error");
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error fetching footer packages:", error);
       setPackages([]);
     } finally {
