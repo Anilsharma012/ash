@@ -1,17 +1,23 @@
 import { useState, useEffect } from "react";
+import { useAuth } from "./useAuth";
 
 export const useUnreadCount = () => {
   const [unreadCount, setUnreadCount] = useState(0);
+  const { token } = useAuth(); // Use consistent auth token
 
   useEffect(() => {
+    if (!token) {
+      setUnreadCount(0);
+      return;
+    }
+
     const fetchUnreadCount = async () => {
       try {
-        const token = localStorage.getItem("auth_token");
-        if (!token) return;
 
         const response = await fetch("/api/chat/unread-count", {
           headers: {
             Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
           },
         });
 
@@ -30,7 +36,7 @@ export const useUnreadCount = () => {
     const interval = setInterval(fetchUnreadCount, 30000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [token]); // Include token in dependencies
 
   return unreadCount;
 };
