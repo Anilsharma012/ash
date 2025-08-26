@@ -284,56 +284,67 @@ const ComprehensiveAuth = () => {
     }
   };
 
-  // Verify OTP
+  // Verify OTP using Firebase
   const handleOTPSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!formData.otp || formData.otp.length !== 6) {
+      setError("Please enter a valid 6-digit OTP");
+      return;
+    }
+
+    if (!phoneAuthService.current) {
+      setError("Phone authentication service not available. Please refresh and try again.");
+      return;
+    }
+
     setLoading(true);
     setError("");
+    setSuccess("");
 
     try {
-      const response = await fetch("/api/auth/verify-otp", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          phone: formData.phone,
-          otp: formData.otp,
-        }),
+      console.log("🔍 Verifying OTP:", formData.otp);
+
+      // Verify OTP with Firebase
+      const firebaseUser = await phoneAuthService.current.verifyOTP(formData.otp);
+
+      console.log("✅ Firebase OTP verification successful", {
+        uid: firebaseUser.uid,
+        phone: firebaseUser.phoneNumber
       });
 
-      let data;
-      try {
-        data = await response.json();
-      } catch (parseError) {
-        console.error("Failed to parse OTP verify response:", parseError);
-        throw new Error("Invalid response from server");
+      // Determine user type (default to seller for phone auth)
+      const userType = formData.userType || "seller";
+
+      // Login with Firebase and create/update user profile
+      await loginWithFirebase(firebaseUser, userType);
+
+      setSuccess("Sign in successful! Redirecting...");
+
+      // Redirect to appropriate dashboard
+      setTimeout(() => {
+        redirectToCorrectDashboard(userType);
+      }, 1000);
+
+    } catch (error: any) {
+      console.error("❌ Firebase OTP verification error:", error);
+
+      let errorMessage = "Invalid OTP";
+
+      if (error.message.includes("Invalid verification code")) {
+        errorMessage = "Invalid OTP. Please check and try again.";
+      } else if (error.message.includes("code-expired")) {
+        errorMessage = "OTP has expired. Please request a new one.";
+      } else if (error.message.includes("too-many-requests")) {
+        errorMessage = "Too many attempts. Please try again later.";
+      } else if (error.message) {
+        errorMessage = error.message;
       }
 
-      if (response.ok && data.success) {
-        const { token, user } = data.data;
-        login(token, user);
-        redirectToCorrectDashboard(user.userType);
-      } else {
-        setError(data.error || "Invalid OTP");
-      }
-    } catch (error: any) {
-      console.error("OTP verification error:", error);
-      // Fallback for demo
-      if (formData.otp === "123456" || formData.otp.length === 6) {
-        const mockUser = {
-          id: "otp-" + Date.now(),
-          name: formData.phone,
-          email: "",
-          phone: formData.phone,
-          userType: "seller",
-        };
-        const mockToken = "otp-token-" + Date.now();
-        login(mockToken, mockUser);
-        redirectToCorrectDashboard("seller");
-      } else {
-        setError("Invalid OTP. Use 123456 for demo");
-      }
+      setError(errorMessage);
+
+      // Reset OTP input on error
+      setFormData({ ...formData, otp: "" });
     } finally {
       setLoading(false);
     }
