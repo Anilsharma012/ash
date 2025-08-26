@@ -158,16 +158,19 @@ const EnhancedUserLogin = () => {
       if (response.data?.success) {
         setOtpSent(true);
         setOtpTimer(60);
-        setSuccess("OTP sent successfully! Use 123456 for demo");
+
+        // Handle demo mode vs production mode
+        if (response.data.data?.demoMode) {
+          setSuccess(`🎯 DEMO MODE: Your OTP is ${response.data.data.demoOTP} (Valid for ${Math.floor(response.data.data.expiresIn / 60)} minutes)`);
+        } else {
+          setSuccess("OTP sent successfully to your phone!");
+        }
       } else {
         setError(response.data?.error || "Failed to send OTP");
       }
     } catch (error: any) {
       console.error("OTP send error:", error);
-      // Fallback to mock for demo
-      setOtpSent(true);
-      setOtpTimer(60);
-      setSuccess("OTP sent successfully! Use 123456 for demo");
+      setError("Failed to send OTP. Please check your internet connection and try again.");
     } finally {
       setLoading(false);
     }
