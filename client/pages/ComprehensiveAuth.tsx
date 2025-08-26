@@ -63,6 +63,41 @@ const ComprehensiveAuth = () => {
     otp: "",
   });
 
+  // Initialize Firebase Phone Auth Service
+  useEffect(() => {
+    if (authMode === "otp" && !phoneAuthService.current) {
+      phoneAuthService.current = new PhoneAuthService();
+    }
+  }, [authMode]);
+
+  // Initialize reCAPTCHA when OTP mode is selected
+  useEffect(() => {
+    if (authMode === "otp" && !recaptchaInitialized.current && phoneAuthService.current) {
+      const initRecaptcha = async () => {
+        try {
+          await phoneAuthService.current?.initializeRecaptcha("recaptcha-container");
+          recaptchaInitialized.current = true;
+          console.log("✅ reCAPTCHA initialized successfully");
+        } catch (error) {
+          console.error("❌ Failed to initialize reCAPTCHA:", error);
+          setError("Failed to initialize phone verification. Please refresh and try again.");
+        }
+      };
+
+      // Small delay to ensure DOM is ready
+      setTimeout(initRecaptcha, 100);
+    }
+
+    // Cleanup on unmount or mode change
+    return () => {
+      if (authMode !== "otp" && phoneAuthService.current) {
+        phoneAuthService.current.clearRecaptcha();
+        phoneAuthService.current = null;
+        recaptchaInitialized.current = false;
+      }
+    };
+  }, [authMode]);
+
   // OTP Timer
   useEffect(() => {
     let interval: NodeJS.Timeout;
