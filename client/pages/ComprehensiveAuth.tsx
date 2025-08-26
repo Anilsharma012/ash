@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import { useFirebaseAuth } from "../hooks/useFirebaseAuth";
+import { signInWithGoogle } from "../lib/firebase";
 import { api } from "../lib/api";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -37,6 +39,7 @@ import UnifiedLoginNotice from "../components/UnifiedLoginNotice";
 const ComprehensiveAuth = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
+  const { loginWithFirebase } = useFirebaseAuth();
   const [activeTab, setActiveTab] = useState("login");
   const [authMode, setAuthMode] = useState<"password" | "otp" | "google">(
     "password",
@@ -267,59 +270,27 @@ const ComprehensiveAuth = () => {
     }
   };
 
-  // Google Login
+  // Google Login (uses Firebase to ensure correct email and account selection)
   const handleGoogleAuth = async () => {
     setLoading(true);
     setError("");
 
     try {
-      const mockGoogleUser = {
-        name: "Demo User",
-        email: "demo@gmail.com",
-        given_name: "Demo",
-        family_name: "User",
-      };
-
-      const response = await fetch("/api/auth/google", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          googleUser: mockGoogleUser,
-          userType: formData.userType,
-        }),
-      });
-
-      let data;
-      try {
-        data = await response.json();
-      } catch (parseError) {
-        console.error("Failed to parse Google auth response:", parseError);
-        throw new Error("Invalid response from server");
-      }
-
-      if (response.ok && data.success) {
-        const { token, user } = data.data;
-        login(token, user);
-        redirectToCorrectDashboard(user.userType);
-      } else {
-        setError(data.error || "Google authentication failed");
-      }
+      const firebaseUser = await signInWithGoogle();
+      await loginWithFirebase(firebaseUser, formData.userType);
+      // After Firebase login, we have a valid token stored via provider
+      // Redirect to appropriate dashboard
+      const userFromStorage = JSON.parse(localStorage.getItem("user") || "null");
+      redirectToCorrectDashboard(userFromStorage?.userType || formData.userType);
     } catch (error: any) {
       console.error("Google auth error:", error);
-
-      let errorMessage = "Google authentication failed";
+      let errorMessage = error?.message || "Google authentication failed";
       if (
-        error.message.includes("Failed to fetch") ||
-        error.message.includes("Network")
+        errorMessage.includes("Failed to fetch") ||
+        errorMessage.includes("Network")
       ) {
-        errorMessage =
-          "Network error. Please check your connection and try again.";
-      } else if (error.message.includes("body stream already read")) {
-        errorMessage = "Authentication processing error. Please try again.";
+        errorMessage = "Network error. Please check your connection and try again.";
       }
-
       setError(errorMessage);
     } finally {
       setLoading(false);
