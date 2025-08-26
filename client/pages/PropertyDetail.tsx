@@ -261,10 +261,17 @@ export default function PropertyDetail() {
         });
       }
     } catch (error) {
-      console.error("Error starting chat:", error);
+      // Use consistent error logging to prevent [object Object] displays
+      logError("Error starting chat", error, {
+        propertyId: property?._id
+      });
+
+      const errorMessage = getErrorMessage(error);
+      const userMessage = handleNetworkError(error);
+
       toast({
         title: "Error",
-        description: "Failed to start chat. Please try again.",
+        description: userMessage || "Failed to start chat. Please try again.",
         variant: "destructive",
       });
     }
