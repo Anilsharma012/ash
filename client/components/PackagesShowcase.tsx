@@ -59,12 +59,14 @@ export default function PackagesShowcase() {
         setError(null);
       } else {
         console.warn("Invalid packages data received:", data);
-        setError("Invalid data format received");
+        const errorMessage = data.error || "Invalid data format received";
+        setError(errorMessage);
         setPackages([]);
       }
     } catch (error: any) {
       console.error("Error fetching packages:", error);
-      setError(`Failed to load packages: ${error.message}`);
+      const errorMessage = error?.message || error?.toString() || "Failed to load packages";
+      setError(errorMessage);
       // Don't clear packages on error to avoid hiding the component
       if (packages.length === 0) {
         setPackages([]);
