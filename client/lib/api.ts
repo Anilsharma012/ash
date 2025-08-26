@@ -154,48 +154,32 @@ export const apiRequest = async (
       { url, ok: response.ok },
     );
 
-    // Handle response body reading with proper error handling
+    // Handle response body reading with robust cloning to avoid "body stream already read"
     let responseData;
-
     try {
-      // Use response.json() directly instead of text() + JSON.parse()
-      if (response.headers.get("content-type")?.includes("application/json")) {
-        responseData = await response.json();
-        console.log("📄 JSON response:", responseData);
+      const res = response.clone();
+      const contentType = res.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        responseData = await res.json();
       } else {
-        // For non-JSON responses, try to read as text
-        const responseText = await response.text();
-        console.log("📄 Text response:", responseText);
-
-        if (responseText && responseText.trim()) {
+        const text = await res.text();
+        if (text && text.trim()) {
           try {
-            responseData = JSON.parse(responseText);
-          } catch (jsonError) {
-            responseData = { error: "Invalid JSON format", raw: responseText };
+            responseData = JSON.parse(text);
+          } catch {
+            responseData = { message: text };
           }
         } else {
-          responseData = { message: "Empty response" };
+          responseData = { message: "" };
         }
       }
     } catch (readError) {
       console.error("❌ Response reading failed:", readError);
-
-      // Create a fallback response based on status
-      if (response.ok) {
-        responseData = {
-          success: true,
-          message: "Operation completed successfully",
-        };
-      } else {
-        responseData = {
-          success: false,
-          error: `HTTP ${response.status}: ${response.statusText}`,
-          details: readError.message,
-        };
-      }
+      responseData = response.ok
+        ? { success: true }
+        : { success: false, error: `HTTP ${response.status}: ${response.statusText}` };
     }
 
-    // Return structured response
     return {
       data: responseData,
       status: response.status,
