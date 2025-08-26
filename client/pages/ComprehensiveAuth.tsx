@@ -622,6 +622,11 @@ const ComprehensiveAuth = () => {
                       >
                         {loading ? "Sending..." : "Send OTP"}
                       </Button>
+
+                      {/* reCAPTCHA Container */}
+                      <div className="mt-4">
+                        <div id="recaptcha-container" className="flex justify-center"></div>
+                      </div>
                     </div>
                   ) : (
                     <form onSubmit={handleOTPSubmit} className="space-y-4">
