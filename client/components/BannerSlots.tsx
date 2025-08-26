@@ -32,8 +32,8 @@ export default function BannerSlots({
       if (data.success) {
         setBanners(data.data);
       }
-    } catch (error) {
-      console.error("Error fetching banners:", error);
+    } catch (error: any) {
+      console.error("Error fetching banners:", error?.message || error?.toString() || "Unknown error");
     } finally {
       setLoading(false);
     }
