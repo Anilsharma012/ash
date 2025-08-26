@@ -228,54 +228,57 @@ const ComprehensiveAuth = () => {
     }
   };
 
-  // Send OTP
+  // Send OTP using Firebase
   const handleSendOTP = async () => {
     if (!formData.phone) {
       setError("Please enter your phone number");
       return;
     }
 
+    if (!phoneAuthService.current) {
+      setError("Phone authentication service not initialized. Please refresh and try again.");
+      return;
+    }
+
+    if (!recaptchaInitialized.current) {
+      setError("reCAPTCHA not ready. Please wait a moment and try again.");
+      return;
+    }
+
     setLoading(true);
     setError("");
+    setSuccess("");
 
     try {
-      const response = await fetch("/api/auth/send-otp", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ phone: formData.phone }),
-      });
+      console.log("🚀 Sending OTP to:", formData.phone);
 
-      let data;
-      try {
-        data = await response.json();
-      } catch (parseError) {
-        console.error("Failed to parse OTP send response:", parseError);
-        throw new Error("Invalid response from server");
-      }
+      const confirmationResult = await phoneAuthService.current.sendOTP(formData.phone);
+      setFirebaseConfirmationResult(confirmationResult);
+      setOtpSent(true);
+      setOtpTimer(60);
+      setSuccess("OTP sent successfully! Please check your phone.");
 
-      if (response.ok && data.success) {
-        setOtpSent(true);
-        setOtpTimer(60);
-        setSuccess("OTP sent successfully! Use 123456 for demo");
-      } else {
-        setError(data.error || "Failed to send OTP");
-      }
+      console.log("✅ OTP sent successfully via Firebase");
     } catch (error: any) {
-      console.error("OTP send error:", error);
+      console.error("❌ Firebase OTP send error:", error);
 
-      if (
-        error.message.includes("Failed to fetch") ||
-        error.message.includes("Network")
-      ) {
-        setError("Network error. Please check your connection and try again.");
-      } else {
-        // Fallback for demo
-        setOtpSent(true);
-        setOtpTimer(60);
-        setSuccess("OTP sent successfully! Use 123456 for demo");
+      let errorMessage = "Failed to send OTP. Please try again.";
+
+      if (error.message.includes("Invalid phone number")) {
+        errorMessage = "Invalid phone number. Please enter a valid 10-digit number.";
+      } else if (error.message.includes("Too many attempts")) {
+        errorMessage = "Too many attempts. Please try again later.";
+      } else if (error.message.includes("reCAPTCHA")) {
+        errorMessage = "reCAPTCHA verification failed. Please refresh and try again.";
+      } else if (error.message.includes("quota exceeded")) {
+        errorMessage = "SMS quota exceeded. Please try again later.";
       }
+
+      setError(errorMessage);
+
+      // Reset state on error
+      setOtpSent(false);
+      setFirebaseConfirmationResult(null);
     } finally {
       setLoading(false);
     }
