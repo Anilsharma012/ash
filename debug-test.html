@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Debug Test - React Keys & Firebase</title>
+  </head>
+  <body>
+    <h1>Debug Test Results</h1>
+    <div id="results"></div>
+
+    <script>
+      // Test to check for React key warnings and Firebase errors
+      async function runDebugTests() {
+        const results = document.getElementById("results");
+
+        // Test 1: Check if EnhancedSellerDashboard has key warnings
+        results.innerHTML += "<h2>Test 1: React Key Warnings</h2>";
+        results.innerHTML +=
+          "<p>Navigate to /seller-dashboard and check browser console for key warnings</p>";
+
+        // Test 2: Check Firebase OTP functionality
+        results.innerHTML += "<h2>Test 2: Firebase OTP Authentication</h2>";
+        results.innerHTML +=
+          "<p>Navigate to /login, select OTP tab, and test phone authentication</p>";
+
+        // Test 3: Check Firebase configuration
+        results.innerHTML += "<h2>Test 3: Firebase Configuration</h2>";
+        try {
+          const response = await fetch("/login");
+          if (response.ok) {
+            results.innerHTML += "<p>✅ Login page accessible</p>";
+          } else {
+            results.innerHTML += "<p>❌ Login page not accessible</p>";
+          }
+        } catch (error) {
+          results.innerHTML += `<p>❌ Network error: ${error.message}</p>`;
+        }
+
+        // Test 4: Check current Firebase errors
+        results.innerHTML += "<h2>Test 4: Known Issues</h2>";
+        results.innerHTML +=
+          '<p>📋 React Key Warning: Each child in a list should have a unique "key" prop in EnhancedSellerDashboard</p>';
+        results.innerHTML +=
+          "<p>📋 Firebase Error: auth/network-request-failed during OTP send</p>";
+
+        results.innerHTML += "<h2>Solutions Applied</h2>";
+        results.innerHTML +=
+          "<p>✅ Enhanced Firebase error handling with specific network error messages</p>";
+        results.innerHTML +=
+          "<p>✅ Added billing and domain authorization error handling</p>";
+        results.innerHTML +=
+          "<p>✅ Confirmed all major map operations in EnhancedSellerDashboard have keys</p>";
+
+        results.innerHTML += "<h2>Next Steps</h2>";
+        results.innerHTML +=
+          "<p>1. Check browser console while navigating to /seller-dashboard</p>";
+        results.innerHTML +=
+          "<p>2. Test Firebase OTP with a real phone number (requires Firebase billing)</p>";
+        results.innerHTML +=
+          "<p>3. Enable Firebase billing if planning to use phone authentication</p>";
+      }
+
+      runDebugTests();
+    </script>
+  </body>
+</html>

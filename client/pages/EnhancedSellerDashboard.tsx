@@ -530,8 +530,8 @@ export default function EnhancedSellerDashboard() {
         {/* Main Content Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-7">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="notifications" className="relative">
+            <TabsTrigger key="tab-overview" value="overview">Overview</TabsTrigger>
+            <TabsTrigger key="tab-notifications" value="notifications" className="relative">
               Notifications
               {stats.unreadNotifications > 0 && (
                 <Badge className="absolute -top-1 -right-1 h-4 w-4 text-xs bg-red-500 text-white">
@@ -539,8 +539,8 @@ export default function EnhancedSellerDashboard() {
                 </Badge>
               )}
             </TabsTrigger>
-            <TabsTrigger value="properties">My Properties</TabsTrigger>
-            <TabsTrigger value="messages" className="relative">
+            <TabsTrigger key="tab-properties" value="properties">My Properties</TabsTrigger>
+            <TabsTrigger key="tab-messages" value="messages" className="relative">
               Messages
               {stats.unreadMessages > 0 && (
                 <Badge className="absolute -top-1 -right-1 h-4 w-4 text-xs bg-red-500 text-white">
@@ -548,9 +548,9 @@ export default function EnhancedSellerDashboard() {
                 </Badge>
               )}
             </TabsTrigger>
-            <TabsTrigger value="insights">Insights</TabsTrigger>
-            <TabsTrigger value="payments">Payments</TabsTrigger>
-            <TabsTrigger value="settings">Settings</TabsTrigger>
+            <TabsTrigger key="tab-insights" value="insights">Insights</TabsTrigger>
+            <TabsTrigger key="tab-payments" value="payments">Payments</TabsTrigger>
+            <TabsTrigger key="tab-settings" value="settings">Settings</TabsTrigger>
           </TabsList>
 
           {/* Overview Tab */}
@@ -562,13 +562,14 @@ export default function EnhancedSellerDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  <Link to="/post-property">
+                  <Link key="post-property" to="/post-property">
                     <Button className="w-full bg-[#C70000] hover:bg-[#A60000] text-white">
                       <Plus className="h-4 w-4 mr-2" />
                       Post New Property
                     </Button>
                   </Link>
                   <Button
+                    key="manage-properties"
                     variant="outline"
                     className="w-full"
                     onClick={() => setActiveTab("properties")}
@@ -577,6 +578,7 @@ export default function EnhancedSellerDashboard() {
                     Manage Properties
                   </Button>
                   <Button
+                    key="view-messages"
                     variant="outline"
                     className="w-full"
                     onClick={() => setActiveTab("messages")}
@@ -585,6 +587,7 @@ export default function EnhancedSellerDashboard() {
                     View Messages ({stats.unreadMessages})
                   </Button>
                   <Button
+                    key="upgrade-premium"
                     variant="outline"
                     className="w-full"
                     onClick={() => setActiveTab("payments")}
@@ -840,13 +843,13 @@ export default function EnhancedSellerDashboard() {
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center space-x-1">
-                              <Button size="sm" variant="outline">
+                              <Button key={`${property._id}-view`} size="sm" variant="outline">
                                 <Eye className="h-3 w-3" />
                               </Button>
-                              <Button size="sm" variant="outline">
+                              <Button key={`${property._id}-edit`} size="sm" variant="outline">
                                 <Edit className="h-3 w-3" />
                               </Button>
-                              <Button size="sm" variant="outline">
+                              <Button key={`${property._id}-delete`} size="sm" variant="outline">
                                 <Trash2 className="h-3 w-3" />
                               </Button>
                             </div>
@@ -935,25 +938,25 @@ export default function EnhancedSellerDashboard() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    <div className="flex justify-between items-center">
+                    <div key="profile-views" className="flex justify-between items-center">
                       <span>Total Profile Views</span>
                       <span className="font-bold text-blue-600">
                         {stats.profileViews}
                       </span>
                     </div>
-                    <div className="flex justify-between items-center">
+                    <div key="property-views" className="flex justify-between items-center">
                       <span>Property Views</span>
                       <span className="font-bold text-green-600">
                         {stats.totalViews}
                       </span>
                     </div>
-                    <div className="flex justify-between items-center">
+                    <div key="interested-buyers" className="flex justify-between items-center">
                       <span>Interested Buyers</span>
                       <span className="font-bold text-purple-600">
                         {stats.totalInquiries}
                       </span>
                     </div>
-                    <div className="flex justify-between items-center">
+                    <div key="premium-listings" className="flex justify-between items-center">
                       <span>Premium Listings</span>
                       <span className="font-bold text-amber-600">
                         {stats.premiumListings}
@@ -977,17 +980,17 @@ export default function EnhancedSellerDashboard() {
                       for your properties.
                     </p>
                     <div className="space-y-2">
-                      <div className="flex items-center space-x-2">
+                      <div key="featured-listings" className="flex items-center space-x-2">
                         <Crown className="h-4 w-4 text-amber-500" />
                         <span className="text-sm">Featured listings</span>
                       </div>
-                      <div className="flex items-center space-x-2">
+                      <div key="priority-search" className="flex items-center space-x-2">
                         <Star className="h-4 w-4 text-amber-500" />
                         <span className="text-sm">
                           Priority in search results
                         </span>
                       </div>
-                      <div className="flex items-center space-x-2">
+                      <div key="visibility-boost" className="flex items-center space-x-2">
                         <TrendingUp className="h-4 w-4 text-amber-500" />
                         <span className="text-sm">10x more visibility</span>
                       </div>
@@ -1043,7 +1046,7 @@ export default function EnhancedSellerDashboard() {
                         <div className="space-y-1 mb-4">
                           {pkg.features.map((feature, index) => (
                             <div
-                              key={index}
+                              key={`${pkg._id}-feature-${index}`}
                               className="flex items-center space-x-2"
                             >
                               <CheckCircle className="h-3 w-3 text-green-500" />
@@ -1111,11 +1114,11 @@ export default function EnhancedSellerDashboard() {
                             </div>
                           </div>
                           <div className="flex items-center space-x-2 mt-2">
-                            <Button size="sm" variant="outline">
+                            <Button key={`${payment._id}-invoice`} size="sm" variant="outline">
                               <Download className="h-3 w-3 mr-1" />
                               Invoice
                             </Button>
-                            <Button size="sm" variant="outline">
+                            <Button key={`${payment._id}-details`} size="sm" variant="outline">
                               <ExternalLink className="h-3 w-3 mr-1" />
                               Details
                             </Button>

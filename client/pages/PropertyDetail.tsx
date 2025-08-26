@@ -16,6 +16,13 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowLeft,
+  Star,
+  ThumbsUp,
+  Filter,
+  ChevronDown,
+  User,
+  Edit,
+  Trash2,
 } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
@@ -25,6 +32,15 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card";
+import { Input } from "../components/ui/input";
+import { Textarea } from "../components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../components/ui/select";
 import { toast } from "../components/ui/use-toast";
 import ChatBot from "../components/ChatBot";
 import ApiDiagnostic from "../components/ApiDiagnostic";
@@ -32,6 +48,7 @@ import EnquiryModal from "../components/EnquiryModal";
 
 interface Property {
   _id: string;
+  slug?: string;
   title: string;
   description: string;
   propertyType: string;
@@ -70,6 +87,30 @@ interface Property {
   createdAt: string;
 }
 
+interface Review {
+  _id: string;
+  propertyId: string;
+  userId: string;
+  userName: string;
+  rating: number;
+  comment: string;
+  status: "published" | "pending" | "rejected";
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface ReviewSummary {
+  averageRating: number;
+  totalReviews: number;
+  ratingBreakdown: {
+    5: number;
+    4: number;
+    3: number;
+    2: number;
+    1: number;
+  };
+}
+
 export default function PropertyDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -80,12 +121,33 @@ export default function PropertyDetail() {
   const [isLiked, setIsLiked] = useState(false);
   const [enquiryModalOpen, setEnquiryModalOpen] = useState(false);
 
+  // Reviews state
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviewSummary, setReviewSummary] = useState<ReviewSummary | null>(null);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [reviewsPage, setReviewsPage] = useState(1);
+  const [reviewsSort, setReviewsSort] = useState("new");
+  const [reviewsFilter, setReviewsFilter] = useState("all");
+  const [hasMoreReviews, setHasMoreReviews] = useState(true);
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [newReview, setNewReview] = useState({ rating: 0, comment: "" });
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [editingReview, setEditingReview] = useState<string | null>(null);
+
   useEffect(() => {
     if (id) {
       fetchProperty();
       trackView();
+      fetchReviewSummary();
+      fetchReviews();
     }
   }, [id]);
+
+  useEffect(() => {
+    if (property?.slug) {
+      fetchReviews();
+    }
+  }, [reviewsSort, reviewsFilter]);
 
   const fetchProperty = async (retryCount = 0) => {
     try {
@@ -246,6 +308,206 @@ export default function PropertyDetail() {
         variant: "destructive",
       });
     }
+  };
+
+  // Reviews functions
+  const fetchReviewSummary = async () => {
+    try {
+      if (!id) return;
+      const response = await (window as any).api(`reviews/summary/${id}`);
+      if (response.ok && response.json.success) {
+        setReviewSummary(response.json.data);
+      }
+    } catch (error) {
+      console.error("Error fetching review summary:", error);
+    }
+  };
+
+  const fetchReviews = async (page = 1, reset = false) => {
+    try {
+      if (!property?.slug && !id) return;
+
+      setReviewsLoading(true);
+      const slug = property?.slug || id;
+      const filterParam = reviewsFilter !== "all" ? `&rating=${reviewsFilter}` : "";
+      const sortParam = reviewsSort === "high" ? "rating_desc" : reviewsSort === "low" ? "rating_asc" : "newest";
+
+      const response = await (window as any).api(
+        `reviews/property/${slug}?page=${page}&limit=10&status=published&sort=${sortParam}${filterParam}`
+      );
+
+      if (response.ok && response.json.success) {
+        const newReviews = response.json.data.reviews || [];
+        if (reset || page === 1) {
+          setReviews(newReviews);
+        } else {
+          setReviews(prev => [...prev, ...newReviews]);
+        }
+        setHasMoreReviews(newReviews.length === 10);
+        setReviewsPage(page);
+      }
+    } catch (error) {
+      console.error("Error fetching reviews:", error);
+    } finally {
+      setReviewsLoading(false);
+    }
+  };
+
+  const submitReview = async () => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      navigate("/login", {
+        state: {
+          redirectTo: `/property/${id}`,
+          message: "Please login to submit a review",
+        },
+      });
+      return;
+    }
+
+    if (!newReview.rating || !newReview.comment.trim()) {
+      toast({
+        title: "Error",
+        description: "Please provide both rating and comment",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      setSubmittingReview(true);
+      console.log("🔍 Submitting review with token:", { hasToken: !!token, tokenLength: token.length });
+
+      const response = await (window as any).api("reviews", {
+        method: "POST",
+        body: {
+          propertyId: property?._id,
+          rating: newReview.rating,
+          comment: newReview.comment,
+        },
+      });
+
+      console.log("📝 Review submission response:", response);
+
+      if (response.ok && response.json.success) {
+        toast({
+          title: "Success",
+          description: "Your review has been submitted and is under review",
+        });
+        setNewReview({ rating: 0, comment: "" });
+        setShowReviewForm(false);
+        fetchReviewSummary();
+        fetchReviews(1, true);
+      } else {
+        throw new Error(response.json.error || "Failed to submit review");
+      }
+    } catch (error: any) {
+      console.error("❌ Review submission error:", error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to submit review",
+        variant: "destructive",
+      });
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  const updateReview = async (reviewId: string, rating: number, comment: string) => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    try {
+      const response = await (window as any).api(`reviews/${reviewId}`, {
+        method: "PATCH",
+        body: { rating, comment },
+      });
+
+      if (response.ok && response.json.success) {
+        toast({
+          title: "Success",
+          description: "Review updated successfully",
+        });
+        setEditingReview(null);
+        fetchReviews(1, true);
+        fetchReviewSummary();
+      } else {
+        throw new Error(response.json.error || "Failed to update review");
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update review",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const deleteReview = async (reviewId: string) => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    try {
+      const response = await (window as any).api(`reviews/${reviewId}`, {
+        method: "DELETE",
+      });
+
+      if (response.ok && response.json.success) {
+        toast({
+          title: "Success",
+          description: "Review deleted successfully",
+        });
+        fetchReviews(1, true);
+        fetchReviewSummary();
+      } else {
+        throw new Error(response.json.error || "Failed to delete review");
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete review",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const loadMoreReviews = () => {
+    if (!reviewsLoading && hasMoreReviews) {
+      fetchReviews(reviewsPage + 1, false);
+    }
+  };
+
+  const handleSortChange = (sort: string) => {
+    setReviewsSort(sort);
+    setReviewsPage(1);
+  };
+
+  const handleFilterChange = (filter: string) => {
+    setReviewsFilter(filter);
+    setReviewsPage(1);
+  };
+
+  const renderStars = (rating: number, interactive = false, onRatingChange?: (rating: number) => void) => {
+    return (
+      <div className="flex items-center space-x-1">
+        {[1, 2, 3, 4, 5].map((star) => (
+          <Star
+            key={star}
+            className={`h-4 w-4 ${
+              star <= rating
+                ? "text-yellow-400 fill-current"
+                : "text-gray-300"
+            } ${interactive ? "cursor-pointer hover:text-yellow-400" : ""}`}
+            onClick={interactive && onRatingChange ? () => onRatingChange(star) : undefined}
+          />
+        ))}
+        {!interactive && (
+          <span className="ml-2 text-sm text-gray-600">
+            {rating > 0 ? rating.toFixed(1) : "No rating"}
+          </span>
+        )}
+      </div>
+    );
   };
 
   const nextImage = () => {
@@ -490,6 +752,208 @@ export default function PropertyDetail() {
                   </p>
                 </div>
 
+                {/* Property Reviews */}
+                <div id="reviews" className="space-y-6">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-semibold text-xl">Property Reviews</h3>
+                    {localStorage.getItem("token") ? (
+                      <Button
+                        onClick={() => setShowReviewForm(!showReviewForm)}
+                        className="bg-[#C70000] hover:bg-[#A60000] text-white"
+                      >
+                        Write a Review
+                      </Button>
+                    ) : (
+                      <Button
+                        onClick={() => navigate("/login", {
+                          state: {
+                            redirectTo: `/property/${id}`,
+                            message: "Please login to write a review",
+                          },
+                        })}
+                        variant="outline"
+                        className="border-[#C70000] text-[#C70000]"
+                      >
+                        Login to Review
+                      </Button>
+                    )}
+                  </div>
+
+                  {/* Review Summary */}
+                  {reviewSummary && (
+                    <div className="bg-gray-50 rounded-lg p-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="text-center">
+                          <div className="text-4xl font-bold text-[#C70000]">
+                            {reviewSummary.averageRating.toFixed(1)}
+                          </div>
+                          {renderStars(reviewSummary.averageRating)}
+                          <p className="text-sm text-gray-600 mt-2">
+                            Based on {reviewSummary.totalReviews} reviews
+                          </p>
+                        </div>
+                        <div className="space-y-2">
+                          {[5, 4, 3, 2, 1].map((rating) => (
+                            <div key={rating} className="flex items-center space-x-3">
+                              <div className="flex items-center space-x-1 w-12">
+                                <span className="text-sm">{rating}</span>
+                                <Star className="h-3 w-3 text-yellow-400 fill-current" />
+                              </div>
+                              <div className="flex-1 bg-gray-200 rounded-full h-2">
+                                <div
+                                  className="bg-[#C70000] h-2 rounded-full"
+                                  style={{
+                                    width: `${
+                                      reviewSummary.totalReviews > 0
+                                        ? (reviewSummary.ratingBreakdown[rating as keyof typeof reviewSummary.ratingBreakdown] / reviewSummary.totalReviews) * 100
+                                        : 0
+                                    }%`,
+                                  }}
+                                ></div>
+                              </div>
+                              <span className="text-sm text-gray-600 w-8">
+                                {reviewSummary.ratingBreakdown[rating as keyof typeof reviewSummary.ratingBreakdown]}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Review Form */}
+                  {showReviewForm && (
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>Write Your Review</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        <div>
+                          <label className="block text-sm font-medium mb-2">
+                            Rating
+                          </label>
+                          {renderStars(newReview.rating, true, (rating) =>
+                            setNewReview(prev => ({ ...prev, rating }))
+                          )}
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium mb-2">
+                            Comment
+                          </label>
+                          <Textarea
+                            value={newReview.comment}
+                            onChange={(e) =>
+                              setNewReview(prev => ({ ...prev, comment: e.target.value }))
+                            }
+                            placeholder="Share your experience with this property..."
+                            rows={4}
+                          />
+                        </div>
+                        <div className="flex space-x-3">
+                          <Button
+                            onClick={submitReview}
+                            disabled={submittingReview || !newReview.rating || !newReview.comment.trim()}
+                            className="bg-[#C70000] hover:bg-[#A60000] text-white"
+                          >
+                            {submittingReview ? "Submitting..." : "Submit Review"}
+                          </Button>
+                          <Button
+                            onClick={() => {
+                              setShowReviewForm(false);
+                              setNewReview({ rating: 0, comment: "" });
+                            }}
+                            variant="outline"
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {/* Filters and Sort */}
+                  {reviews.length > 0 && (
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
+                      <div className="flex items-center space-x-4">
+                        <Select value={reviewsSort} onValueChange={handleSortChange}>
+                          <SelectTrigger className="w-32">
+                            <SelectValue placeholder="Sort by" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="new">Newest</SelectItem>
+                            <SelectItem value="high">High Rating</SelectItem>
+                            <SelectItem value="low">Low Rating</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <Select value={reviewsFilter} onValueChange={handleFilterChange}>
+                          <SelectTrigger className="w-32">
+                            <SelectValue placeholder="Filter" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All Ratings</SelectItem>
+                            <SelectItem value="5">5 Stars</SelectItem>
+                            <SelectItem value="4">4 Stars</SelectItem>
+                            <SelectItem value="3">3 Stars</SelectItem>
+                            <SelectItem value="2">2 Stars</SelectItem>
+                            <SelectItem value="1">1 Star</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Reviews List */}
+                  <div className="space-y-4">
+                    {reviews.length === 0 && !reviewsLoading ? (
+                      <div className="text-center py-8">
+                        <Star className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+                        <p className="text-gray-500">No reviews yet</p>
+                        {localStorage.getItem("token") ? (
+                          <p className="text-sm text-gray-400 mt-2">
+                            Be the first to review this property
+                          </p>
+                        ) : (
+                          <p className="text-sm text-gray-400 mt-2">
+                            Login to write the first review
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      reviews.map((review) => (
+                        <ReviewItem
+                          key={review._id}
+                          review={review}
+                          isEditing={editingReview === review._id}
+                          onEdit={(rating, comment) => updateReview(review._id, rating, comment)}
+                          onDelete={() => deleteReview(review._id)}
+                          onStartEdit={() => setEditingReview(review._id)}
+                          onCancelEdit={() => setEditingReview(null)}
+                          renderStars={renderStars}
+                        />
+                      ))
+                    )}
+
+                    {reviewsLoading && (
+                      <div className="text-center py-4">
+                        <div className="animate-spin w-6 h-6 border-2 border-[#C70000] border-t-transparent rounded-full mx-auto mb-2"></div>
+                        <p className="text-gray-600">Loading reviews...</p>
+                      </div>
+                    )}
+
+                    {hasMoreReviews && !reviewsLoading && reviews.length > 0 && (
+                      <div className="text-center">
+                        <Button
+                          onClick={loadMoreReviews}
+                          variant="outline"
+                          className="border-[#C70000] text-[#C70000]"
+                        >
+                          Load More Reviews
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 {/* Amenities */}
                 {property.amenities && property.amenities.length > 0 && (
                   <div>
@@ -685,5 +1149,140 @@ export default function PropertyDetail() {
         />
       )}
     </div>
+  );
+}
+
+// ReviewItem Component
+interface ReviewItemProps {
+  review: Review;
+  isEditing: boolean;
+  onEdit: (rating: number, comment: string) => void;
+  onDelete: () => void;
+  onStartEdit: () => void;
+  onCancelEdit: () => void;
+  renderStars: (rating: number, interactive?: boolean, onRatingChange?: (rating: number) => void) => JSX.Element;
+}
+
+function ReviewItem({
+  review,
+  isEditing,
+  onEdit,
+  onDelete,
+  onStartEdit,
+  onCancelEdit,
+  renderStars,
+}: ReviewItemProps) {
+  const [editRating, setEditRating] = useState(review.rating);
+  const [editComment, setEditComment] = useState(review.comment);
+  const [currentUser, setCurrentUser] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Get current user info from token or user context
+    const token = localStorage.getItem("token");
+    if (token) {
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        setCurrentUser(payload.userId || payload.id);
+      } catch (error) {
+        console.error("Error parsing token:", error);
+      }
+    }
+  }, []);
+
+  const handleSaveEdit = () => {
+    if (editRating > 0 && editComment.trim()) {
+      onEdit(editRating, editComment);
+    }
+  };
+
+  const isOwner = currentUser === review.userId;
+
+  if (isEditing) {
+    return (
+      <Card>
+        <CardContent className="p-4">
+          <div className="space-y-4">
+            <div className="flex items-center space-x-3">
+              <User className="h-8 w-8 text-gray-400" />
+              <div>
+                <p className="font-medium">{review.userName}</p>
+                <p className="text-sm text-gray-500">Editing review</p>
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Rating</label>
+              {renderStars(editRating, true, setEditRating)}
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-2">Comment</label>
+              <Textarea
+                value={editComment}
+                onChange={(e) => setEditComment(e.target.value)}
+                rows={3}
+              />
+            </div>
+            <div className="flex space-x-2">
+              <Button
+                onClick={handleSaveEdit}
+                disabled={!editRating || !editComment.trim()}
+                size="sm"
+                className="bg-[#C70000] hover:bg-[#A60000] text-white"
+              >
+                Save
+              </Button>
+              <Button onClick={onCancelEdit} variant="outline" size="sm">
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <div className="flex items-start justify-between">
+          <div className="flex-1">
+            <div className="flex items-center space-x-3 mb-3">
+              <User className="h-8 w-8 text-gray-400" />
+              <div>
+                <p className="font-medium">{review.userName}</p>
+                <p className="text-sm text-gray-500">
+                  {new Date(review.createdAt).toLocaleDateString()}
+                </p>
+              </div>
+            </div>
+            <div className="mb-3">
+              {renderStars(review.rating)}
+            </div>
+            <p className="text-gray-700 whitespace-pre-line">
+              {review.comment}
+            </p>
+          </div>
+          {isOwner && (
+            <div className="flex space-x-2 ml-4">
+              <Button
+                onClick={onStartEdit}
+                size="sm"
+                variant="outline"
+                className="p-2"
+              >
+                <Edit className="h-3 w-3" />
+              </Button>
+              <Button
+                onClick={onDelete}
+                size="sm"
+                variant="outline"
+                className="p-2 text-red-600 hover:text-red-700"
+              >
+                <Trash2 className="h-3 w-3" />
+              </Button>
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 }

@@ -220,6 +220,15 @@ import {
   deleteTestimonial,
 } from "./routes/testimonials";
 
+// Reviews routes
+import {
+  getReviewSummary,
+  getPropertyReviews,
+  createReview,
+  updateReview,
+  deleteReview,
+} from "./routes/reviews";
+
 // FAQ routes
 import {
   getAllFAQs,
@@ -1219,6 +1228,13 @@ export function createServer() {
     requireAdmin,
     deleteTestimonial,
   );
+
+  // Reviews routes
+  app.get("/api/reviews/summary/:propertyId", getReviewSummary);
+  app.get("/api/reviews/property/:slug", getPropertyReviews);
+  app.post("/api/reviews", authenticateToken, createReview);
+  app.patch("/api/reviews/:id", authenticateToken, updateReview);
+  app.delete("/api/reviews/:id", authenticateToken, deleteReview);
 
   // FAQ routes
   app.get("/api/faqs", getPublicFAQs);

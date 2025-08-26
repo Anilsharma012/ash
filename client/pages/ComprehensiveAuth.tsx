@@ -1,6 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import { useFirebaseAuth } from "../hooks/useFirebaseAuth";
+import { PhoneAuthService } from "../lib/firebase";
 import { api } from "../lib/api";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -37,6 +39,9 @@ import UnifiedLoginNotice from "../components/UnifiedLoginNotice";
 const ComprehensiveAuth = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
+  const { loginWithFirebase } = useFirebaseAuth();
+  const phoneAuthService = useRef<PhoneAuthService | null>(null);
+  const recaptchaInitialized = useRef<boolean>(false);
   const [activeTab, setActiveTab] = useState("login");
   const [authMode, setAuthMode] = useState<"password" | "otp" | "google">(
     "password",
@@ -47,6 +52,8 @@ const ComprehensiveAuth = () => {
   const [success, setSuccess] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [otpTimer, setOtpTimer] = useState(0);
+  const [firebaseConfirmationResult, setFirebaseConfirmationResult] =
+    useState<any>(null);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -56,6 +63,49 @@ const ComprehensiveAuth = () => {
     userType: "seller" as "seller" | "buyer" | "agent" | "admin",
     otp: "",
   });
+
+  // Initialize Firebase Phone Auth Service
+  useEffect(() => {
+    if (authMode === "otp" && !phoneAuthService.current) {
+      phoneAuthService.current = new PhoneAuthService();
+    }
+  }, [authMode]);
+
+  // Initialize reCAPTCHA when OTP mode is selected
+  useEffect(() => {
+    if (
+      authMode === "otp" &&
+      !recaptchaInitialized.current &&
+      phoneAuthService.current
+    ) {
+      const initRecaptcha = async () => {
+        try {
+          await phoneAuthService.current?.initializeRecaptcha(
+            "recaptcha-container",
+          );
+          recaptchaInitialized.current = true;
+          console.log("✅ reCAPTCHA initialized successfully");
+        } catch (error) {
+          console.error("❌ Failed to initialize reCAPTCHA:", error);
+          setError(
+            "Failed to initialize phone verification. Please refresh and try again.",
+          );
+        }
+      };
+
+      // Small delay to ensure DOM is ready
+      setTimeout(initRecaptcha, 100);
+    }
+
+    // Cleanup on unmount or mode change
+    return () => {
+      if (authMode !== "otp" && phoneAuthService.current) {
+        phoneAuthService.current.clearRecaptcha();
+        phoneAuthService.current = null;
+        recaptchaInitialized.current = false;
+      }
+    };
+  }, [authMode]);
 
   // OTP Timer
   useEffect(() => {
@@ -187,109 +237,132 @@ const ComprehensiveAuth = () => {
     }
   };
 
-  // Send OTP
+  // Send OTP using Firebase
   const handleSendOTP = async () => {
     if (!formData.phone) {
       setError("Please enter your phone number");
       return;
     }
 
+    if (!phoneAuthService.current) {
+      setError(
+        "Phone authentication service not initialized. Please refresh and try again.",
+      );
+      return;
+    }
+
+    if (!recaptchaInitialized.current) {
+      setError("reCAPTCHA not ready. Please wait a moment and try again.");
+      return;
+    }
+
     setLoading(true);
     setError("");
+    setSuccess("");
 
     try {
-      const response = await fetch("/api/auth/send-otp", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ phone: formData.phone }),
-      });
+      console.log("🚀 Sending OTP to:", formData.phone);
 
-      let data;
-      try {
-        data = await response.json();
-      } catch (parseError) {
-        console.error("Failed to parse OTP send response:", parseError);
-        throw new Error("Invalid response from server");
-      }
+      const confirmationResult = await phoneAuthService.current.sendOTP(
+        formData.phone,
+      );
+      setFirebaseConfirmationResult(confirmationResult);
+      setOtpSent(true);
+      setOtpTimer(60);
+      setSuccess("OTP sent successfully! Please check your phone.");
 
-      if (response.ok && data.success) {
-        setOtpSent(true);
-        setOtpTimer(60);
-        setSuccess("OTP sent successfully! Use 123456 for demo");
-      } else {
-        setError(data.error || "Failed to send OTP");
-      }
+      console.log("✅ OTP sent successfully via Firebase");
     } catch (error: any) {
-      console.error("OTP send error:", error);
+      console.error("❌ Firebase OTP send error:", error);
 
-      if (
-        error.message.includes("Failed to fetch") ||
-        error.message.includes("Network")
-      ) {
-        setError("Network error. Please check your connection and try again.");
-      } else {
-        // Fallback for demo
-        setOtpSent(true);
-        setOtpTimer(60);
-        setSuccess("OTP sent successfully! Use 123456 for demo");
+      let errorMessage = "Failed to send OTP. Please try again.";
+
+      if (error.message.includes("Invalid phone number")) {
+        errorMessage =
+          "Invalid phone number. Please enter a valid 10-digit number.";
+      } else if (error.message.includes("Too many attempts")) {
+        errorMessage = "Too many attempts. Please try again later.";
+      } else if (error.message.includes("reCAPTCHA")) {
+        errorMessage =
+          "reCAPTCHA verification failed. Please refresh and try again.";
+      } else if (error.message.includes("quota exceeded")) {
+        errorMessage = "SMS quota exceeded. Please try again later.";
       }
+
+      setError(errorMessage);
+
+      // Reset state on error
+      setOtpSent(false);
+      setFirebaseConfirmationResult(null);
     } finally {
       setLoading(false);
     }
   };
 
-  // Verify OTP
+  // Verify OTP using Firebase
   const handleOTPSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!formData.otp || formData.otp.length !== 6) {
+      setError("Please enter a valid 6-digit OTP");
+      return;
+    }
+
+    if (!phoneAuthService.current) {
+      setError(
+        "Phone authentication service not available. Please refresh and try again.",
+      );
+      return;
+    }
+
     setLoading(true);
     setError("");
+    setSuccess("");
 
     try {
-      const response = await fetch("/api/auth/verify-otp", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          phone: formData.phone,
-          otp: formData.otp,
-        }),
+      console.log("🔍 Verifying OTP:", formData.otp);
+
+      // Verify OTP with Firebase
+      const firebaseUser = await phoneAuthService.current.verifyOTP(
+        formData.otp,
+      );
+
+      console.log("✅ Firebase OTP verification successful", {
+        uid: firebaseUser.uid,
+        phone: firebaseUser.phoneNumber,
       });
 
-      let data;
-      try {
-        data = await response.json();
-      } catch (parseError) {
-        console.error("Failed to parse OTP verify response:", parseError);
-        throw new Error("Invalid response from server");
+      // Determine user type (default to seller for phone auth)
+      const userType = formData.userType || "seller";
+
+      // Login with Firebase and create/update user profile
+      await loginWithFirebase(firebaseUser, userType);
+
+      setSuccess("Sign in successful! Redirecting...");
+
+      // Redirect to appropriate dashboard
+      setTimeout(() => {
+        redirectToCorrectDashboard(userType);
+      }, 1000);
+    } catch (error: any) {
+      console.error("❌ Firebase OTP verification error:", error);
+
+      let errorMessage = "Invalid OTP";
+
+      if (error.message.includes("Invalid verification code")) {
+        errorMessage = "Invalid OTP. Please check and try again.";
+      } else if (error.message.includes("code-expired")) {
+        errorMessage = "OTP has expired. Please request a new one.";
+      } else if (error.message.includes("too-many-requests")) {
+        errorMessage = "Too many attempts. Please try again later.";
+      } else if (error.message) {
+        errorMessage = error.message;
       }
 
-      if (response.ok && data.success) {
-        const { token, user } = data.data;
-        login(token, user);
-        redirectToCorrectDashboard(user.userType);
-      } else {
-        setError(data.error || "Invalid OTP");
-      }
-    } catch (error: any) {
-      console.error("OTP verification error:", error);
-      // Fallback for demo
-      if (formData.otp === "123456" || formData.otp.length === 6) {
-        const mockUser = {
-          id: "otp-" + Date.now(),
-          name: formData.phone,
-          email: "",
-          phone: formData.phone,
-          userType: "seller",
-        };
-        const mockToken = "otp-token-" + Date.now();
-        login(mockToken, mockUser);
-        redirectToCorrectDashboard("seller");
-      } else {
-        setError("Invalid OTP. Use 123456 for demo");
-      }
+      setError(errorMessage);
+
+      // Reset OTP input on error
+      setFormData({ ...formData, otp: "" });
     } finally {
       setLoading(false);
     }
@@ -622,6 +695,14 @@ const ComprehensiveAuth = () => {
                       >
                         {loading ? "Sending..." : "Send OTP"}
                       </Button>
+
+                      {/* reCAPTCHA Container */}
+                      <div className="mt-4">
+                        <div
+                          id="recaptcha-container"
+                          className="flex justify-center"
+                        ></div>
+                      </div>
                     </div>
                   ) : (
                     <form onSubmit={handleOTPSubmit} className="space-y-4">
@@ -661,6 +742,12 @@ const ComprehensiveAuth = () => {
                           onClick={() => {
                             setOtpSent(false);
                             setFormData({ ...formData, otp: "" });
+                            setFirebaseConfirmationResult(null);
+                            // Reset reCAPTCHA for new attempt
+                            if (phoneAuthService.current) {
+                              phoneAuthService.current.clearRecaptcha();
+                              recaptchaInitialized.current = false;
+                            }
                           }}
                           className="text-sm text-gray-500 hover:text-gray-700 flex items-center"
                         >
