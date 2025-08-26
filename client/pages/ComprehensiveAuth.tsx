@@ -721,6 +721,12 @@ const ComprehensiveAuth = () => {
                           onClick={() => {
                             setOtpSent(false);
                             setFormData({ ...formData, otp: "" });
+                            setFirebaseConfirmationResult(null);
+                            // Reset reCAPTCHA for new attempt
+                            if (phoneAuthService.current) {
+                              phoneAuthService.current.clearRecaptcha();
+                              recaptchaInitialized.current = false;
+                            }
                           }}
                           className="text-sm text-gray-500 hover:text-gray-700 flex items-center"
                         >
