@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { ArrowLeft, Lock, Mail, Phone, AlertCircle } from "lucide-react";
+import { Lock, Mail, Phone, AlertCircle } from "lucide-react";
 import { Button } from "../components/ui/button";
+import { BackButton } from "../components/ui/back-button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { ApiResponse } from "@shared/types";
@@ -62,13 +63,7 @@ export default function AdminLogin() {
       <div className="max-w-md w-full space-y-8">
         {/* Header */}
         <div className="text-center">
-          <button
-            onClick={() => window.history.back()}
-            className="inline-flex items-center text-gray-600 hover:text-gray-800 mb-4"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back
-          </button>
+          <BackButton useHistory className="mb-4" />
 
           <div className="mx-auto h-16 w-16 bg-[#C70000] rounded-full flex items-center justify-center mb-4">
             <Lock className="h-8 w-8 text-white" />
