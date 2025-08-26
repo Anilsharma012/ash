@@ -1,6 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import { useFirebaseAuth } from "../hooks/useFirebaseAuth";
+import { PhoneAuthService } from "../lib/firebase";
 import { api } from "../lib/api";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -37,6 +39,9 @@ import UnifiedLoginNotice from "../components/UnifiedLoginNotice";
 const ComprehensiveAuth = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
+  const { loginWithFirebase } = useFirebaseAuth();
+  const phoneAuthService = useRef<PhoneAuthService | null>(null);
+  const recaptchaInitialized = useRef<boolean>(false);
   const [activeTab, setActiveTab] = useState("login");
   const [authMode, setAuthMode] = useState<"password" | "otp" | "google">(
     "password",
@@ -47,6 +52,7 @@ const ComprehensiveAuth = () => {
   const [success, setSuccess] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [otpTimer, setOtpTimer] = useState(0);
+  const [firebaseConfirmationResult, setFirebaseConfirmationResult] = useState<any>(null);
 
   const [formData, setFormData] = useState({
     name: "",
