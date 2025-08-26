@@ -82,10 +82,22 @@ export default function PropertyDetail() {
   const [enquiryModalOpen, setEnquiryModalOpen] = useState(false);
 
   useEffect(() => {
-    if (id) {
+    if (!id) return;
+
+    // Debounce rapid changes to prevent multiple API calls
+    const timeoutId = setTimeout(() => {
       fetchProperty();
-      trackView();
-    }
+
+      // Track view with a small delay to ensure property fetch starts first
+      setTimeout(() => {
+        trackView();
+      }, 100);
+    }, 100);
+
+    // Cleanup function to cancel pending calls
+    return () => {
+      clearTimeout(timeoutId);
+    };
   }, [id]);
 
   const fetchProperty = async (retryCount = 0) => {
