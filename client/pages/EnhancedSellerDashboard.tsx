@@ -1041,9 +1041,9 @@ export default function EnhancedSellerDashboard() {
                           </span>
                         </div>
                         <div className="space-y-1 mb-4">
-                          {pkg.features.map((feature, index) => (
+                          {pkg.features.map((feature) => (
                             <div
-                              key={index}
+                              key={`${pkg._id}-${feature}`}
                               className="flex items-center space-x-2"
                             >
                               <CheckCircle className="h-3 w-3 text-green-500" />
