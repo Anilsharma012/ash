@@ -148,9 +148,30 @@ export default function SupportInbox() {
   return (
     <div className="space-y-6" data-testid="support-inbox">
       <div className="bg-white border rounded-lg p-6">
-        <div className="flex items-center space-x-2 mb-4">
-          <MessageSquare className="h-6 w-6 text-[#C70000]" />
-          <h1 className="text-2xl font-bold text-gray-900">Support Inbox</h1>
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center space-x-2">
+            <MessageSquare className="h-6 w-6 text-[#C70000]" />
+            <h1 className="text-2xl font-bold text-gray-900">Support Inbox</h1>
+            {refreshing && (
+              <RefreshCw className="h-4 w-4 text-gray-400 animate-spin" />
+            )}
+          </div>
+          <div className="flex items-center space-x-2">
+            {lastRefresh && (
+              <span className="text-xs text-gray-500">
+                Last updated: {lastRefresh.toLocaleTimeString()}
+              </span>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleManualRefresh}
+              disabled={loading || refreshing}
+            >
+              <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+              {refreshing ? 'Refreshing...' : 'Refresh'}
+            </Button>
+          </div>
         </div>
 
         {error && (
