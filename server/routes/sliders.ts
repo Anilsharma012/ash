@@ -218,3 +218,75 @@ export const deleteSlider: RequestHandler = async (req, res) => {
     });
   }
 };
+
+// Initialize default sliders
+export const initializeSliders: RequestHandler = async (req, res) => {
+  try {
+    const db = getDatabase();
+
+    // Check if sliders already exist
+    const existingCount = await db.collection("sliders").countDocuments();
+
+    if (existingCount > 0) {
+      return res.json({
+        success: true,
+        message: "Sliders already initialized",
+        count: existingCount,
+      });
+    }
+
+    // Create default sliders
+    const defaultSliders: Omit<Slider, "_id">[] = [
+      {
+        title: "Find Your Perfect Property",
+        subtitle: "Discover amazing properties in your area with verified listings",
+        images: ["https://cdn.builder.io/api/v1/image/assets%2F4993b79b8ae445d4ae5618117571cced%2Ffa2e9286339c496d856e6de8806ef00c?format=webp&width=800"],
+        slug: "find-perfect-property",
+        linkUrl: "/properties",
+        status: "active",
+        sortOrder: 1,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        title: "Your Dream Home Awaits",
+        subtitle: "Browse verified listings with expert guidance",
+        images: ["https://cdn.builder.io/api/v1/image/assets%2F4993b79b8ae445d4ae5618117571cced%2Feb795a9f70554d888ddf9669d4b3441d?format=webp&width=800"],
+        slug: "dream-home-awaits",
+        linkUrl: "/rent",
+        status: "active",
+        sortOrder: 2,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        title: "Trusted Property Partner",
+        subtitle: "Professional service you can rely on",
+        images: ["https://cdn.builder.io/api/v1/image/assets%2F4993b79b8ae445d4ae5618117571cced%2F817b72ff3e4f40ee830c7ab0fcd5d25a?format=webp&width=800"],
+        slug: "trusted-property-partner",
+        linkUrl: "/sale",
+        status: "active",
+        sortOrder: 3,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ];
+
+    await db.collection("sliders").insertMany(defaultSliders);
+
+    res.json({
+      success: true,
+      message: "Default sliders initialized successfully",
+      count: defaultSliders.length,
+    });
+  } catch (error) {
+    console.error("Error initializing sliders:", error);
+    res.status(500).json({
+      success: false,
+      error: "Failed to initialize sliders",
+    });
+  }
+};
