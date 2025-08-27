@@ -332,6 +332,15 @@ import {
   //  initializeHomepageSliders
 } from "./routes/homepage-slider";
 
+// Sliders routes
+import {
+  getActiveSliders,
+  getAllSliders,
+  createSlider,
+  updateSlider,
+  deleteSlider,
+} from "./routes/sliders";
+
 // Bank transfer routes
 import {
   getAllBankTransfers,
