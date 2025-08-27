@@ -232,12 +232,22 @@ export default function EnhancedSellerDashboard() {
       if (paymentsRes.data.success) {
         setPayments(paymentsRes.data.data);
       }
+
+      setLastRefresh(new Date());
     } catch (error: any) {
       console.error("Error fetching dashboard data:", error);
-      setError("Failed to load dashboard data. Please try again.");
+      if (!silent) {
+        setError("Failed to load dashboard data. Please try again.");
+      }
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
+  };
+
+  // Manual refresh function for user-triggered refreshes
+  const handleManualRefresh = () => {
+    fetchDashboardData();
   };
 
   const calculateStatsFromFreshData = (
