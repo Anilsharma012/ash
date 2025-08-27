@@ -59,8 +59,8 @@ export default function PackageManagement() {
   const [formData, setFormData] = useState({
     name: "",
     description: "",
-    price: 0,
-    duration: 30,
+    price: "0",
+    duration: "30",
     features: [""],
     type: "basic" as "basic" | "featured" | "premium",
     active: true,
@@ -129,8 +129,8 @@ export default function PackageManagement() {
     setFormData({
       name: "",
       description: "",
-      price: 0,
-      duration: 30,
+      price: "0",
+      duration: "30",
       features: [""],
       type: "basic",
       active: true,
@@ -145,13 +145,13 @@ export default function PackageManagement() {
 
   const handleEditPackage = (pkg: AdPackage) => {
     setFormData({
-      name: pkg.name,
-      description: pkg.description,
-      price: pkg.price,
-      duration: pkg.duration,
-      features: pkg.features,
-      type: pkg.type,
-      active: pkg.active,
+      name: pkg.name || "",
+      description: pkg.description || "",
+      price: pkg.price?.toString() || "0",
+      duration: pkg.duration?.toString() || "30",
+      features: pkg.features || [""],
+      type: pkg.type || "basic",
+      active: pkg.active ?? true,
     });
     setEditingPackage(pkg);
     setShowCreateDialog(true);
@@ -177,6 +177,8 @@ export default function PackageManagement() {
         },
         body: JSON.stringify({
           ...formData,
+          price: parseInt(formData.price) || 0,
+          duration: parseInt(formData.duration) || 30,
           features: formData.features.filter((f) => f.trim() !== ""),
         }),
       });
@@ -502,7 +504,7 @@ export default function PackageManagement() {
                   Package Name *
                 </label>
                 <Input
-                  value={formData.name}
+                  value={formData.name || ""}
                   onChange={(e) =>
                     setFormData({ ...formData, name: e.target.value })
                   }
@@ -536,7 +538,7 @@ export default function PackageManagement() {
                 Description *
               </label>
               <Textarea
-                value={formData.description}
+                value={formData.description || ""}
                 onChange={(e) =>
                   setFormData({ ...formData, description: e.target.value })
                 }
@@ -553,11 +555,11 @@ export default function PackageManagement() {
                 <Input
                   type="number"
                   min="0"
-                  value={formData.price}
+                  value={formData.price || "0"}
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      price: parseInt(e.target.value) || 0,
+                      price: e.target.value,
                     })
                   }
                   placeholder="0"
@@ -570,11 +572,11 @@ export default function PackageManagement() {
                 <Input
                   type="number"
                   min="1"
-                  value={formData.duration}
+                  value={formData.duration || "30"}
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      duration: parseInt(e.target.value) || 30,
+                      duration: e.target.value,
                     })
                   }
                   placeholder="30"
@@ -590,7 +592,7 @@ export default function PackageManagement() {
                 {formData.features.map((feature, index) => (
                   <div key={index} className="flex items-center space-x-2">
                     <Input
-                      value={feature}
+                      value={feature || ""}
                       onChange={(e) => updateFeature(index, e.target.value)}
                       placeholder="Enter feature"
                       className="flex-1"
