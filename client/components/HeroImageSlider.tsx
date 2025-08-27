@@ -54,7 +54,9 @@ const HeroImageSlider: React.FC = () => {
   useEffect(() => {
     const fetchSliders = async () => {
       try {
-        const response = await fetch("/api/sliders?status=active&sort=sortOrder:asc");
+        const response = await fetch(
+          "/api/sliders?status=active&sort=sortOrder:asc",
+        );
         if (response.ok) {
           const data = await response.json();
           if (
@@ -72,7 +74,7 @@ const HeroImageSlider: React.FC = () => {
               title: slider.title,
               subtitle: slider.subtitle,
               isActive: slider.isActive,
-              order: slider.sortOrder
+              order: slider.sortOrder,
             }));
 
             setImages(activeSliders);

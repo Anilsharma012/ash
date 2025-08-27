@@ -477,10 +477,12 @@ export function createServer() {
 
         // In development, allow any localhost, fly.dev, or builder.codes origin
         if (process.env.NODE_ENV !== "production") {
-          if (origin?.includes("localhost") ||
-              origin?.includes(".fly.dev") ||
-              origin?.includes(".builder.codes") ||
-              origin?.includes("projects.builder.codes")) {
+          if (
+            origin?.includes("localhost") ||
+            origin?.includes(".fly.dev") ||
+            origin?.includes(".builder.codes") ||
+            origin?.includes("projects.builder.codes")
+          ) {
             console.log("✅ CORS allowed for development origin:", origin);
             return callback(null, true);
           }
@@ -1486,8 +1488,18 @@ export function createServer() {
   app.get("/api/sliders", getActiveSliders);
   app.get("/api/admin/sliders", authenticateToken, requireAdmin, getAllSliders);
   app.post("/api/admin/sliders", authenticateToken, requireAdmin, createSlider);
-  app.put("/api/admin/sliders/:sliderId", authenticateToken, requireAdmin, updateSlider);
-  app.delete("/api/admin/sliders/:sliderId", authenticateToken, requireAdmin, deleteSlider);
+  app.put(
+    "/api/admin/sliders/:sliderId",
+    authenticateToken,
+    requireAdmin,
+    updateSlider,
+  );
+  app.delete(
+    "/api/admin/sliders/:sliderId",
+    authenticateToken,
+    requireAdmin,
+    deleteSlider,
+  );
   app.post("/api/sliders/initialize", initializeSliders);
 
   // Bank transfer management routes
