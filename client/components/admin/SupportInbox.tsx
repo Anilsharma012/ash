@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { MessageSquare } from "lucide-react";
+import { MessageSquare, RefreshCw, AlertTriangle } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
+import { logError, getErrorMessage, handleNetworkError, safeConsoleError } from "../../lib/error-utils";
+import { Button } from "../ui/button";
 
 interface Conversation {
   _id: string;
