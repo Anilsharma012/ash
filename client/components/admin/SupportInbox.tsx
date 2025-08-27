@@ -8,18 +8,18 @@ interface Conversation {
   participants: string[];
   createdAt: string;
   lastMessageAt: string;
-  property: {
+  property?: {
     _id: string;
     title: string;
     price: number;
     location: { address: string };
   };
-  participantDetails: Array<{
+  participantDetails?: Array<{
     _id: string;
     name: string;
     userType: string;
   }>;
-  lastMessage: {
+  lastMessage?: {
     _id: string;
     senderId: string;
     senderName: string;
@@ -147,14 +147,17 @@ export default function SupportInbox() {
                       </h3>
                       <p className="text-sm text-gray-600 mt-1">
                         Participants:{" "}
-                        {conversation.participantDetails
+                        {(conversation.participantDetails || [])
                           .filter((p) => p.userType !== "admin")
                           .map((p) => p.name)
-                          .join(", ")}
+                          .join(", ") || "No participants"}
                       </p>
                       <p className="text-sm text-gray-500 mt-2">
                         Last message:{" "}
                         {conversation.lastMessage?.message || "No messages yet"}
+                      </p>
+                      <p className="text-xs text-gray-400 mt-1">
+                        Messages: {conversation.messageCount || 0}
                       </p>
                     </div>
                     <div className="text-right">
