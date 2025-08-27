@@ -473,7 +473,14 @@ export default function EnhancedSellerDashboard() {
             <h1 className="text-2xl font-bold text-gray-900">
               Seller Dashboard
             </h1>
-            <p className="text-gray-600">Welcome back, {user?.name}!</p>
+            <div className="flex items-center space-x-4">
+              <p className="text-gray-600">Welcome back, {user?.name}!</p>
+              {lastRefresh && (
+                <span className="text-xs text-gray-500">
+                  Last updated: {lastRefresh.toLocaleTimeString()}
+                </span>
+              )}
+            </div>
           </div>
           <div className="flex items-center space-x-2">
             {/* Notification Bell */}
@@ -491,9 +498,14 @@ export default function EnhancedSellerDashboard() {
                 )}
               </Button>
             </div>
-            <Button onClick={fetchDashboardData} variant="outline" size="sm">
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Refresh
+            <Button
+              onClick={handleManualRefresh}
+              variant="outline"
+              size="sm"
+              disabled={loading || refreshing}
+            >
+              <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+              {refreshing ? 'Refreshing...' : 'Refresh'}
             </Button>
             <Button onClick={handleLogout} variant="outline" size="sm">
               <LogOut className="h-4 w-4 mr-2" />
