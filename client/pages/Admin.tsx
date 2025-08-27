@@ -484,7 +484,14 @@ export default function Admin() {
         errors.push(`Users API error: ${usersResponse.status}`);
       }
     } catch (error) {
-      console.error("Error fetching users:", error);
+      // Use consistent error logging to prevent [object Object] displays
+      logError("Error fetching users", error, {
+        endpoint: "admin/users",
+        token: token ? "present" : "missing"
+      });
+
+      const userMessage = handleNetworkError(error);
+      safeConsoleError("Error fetching users:", userMessage);
       errors.push("Users API unreachable");
     }
 
@@ -516,7 +523,14 @@ export default function Admin() {
         errors.push(`Properties API error: ${propertiesResponse.status}`);
       }
     } catch (error) {
-      console.error("Error fetching properties:", error);
+      // Use consistent error logging to prevent [object Object] displays
+      logError("Error fetching properties", error, {
+        endpoint: "admin/properties",
+        token: token ? "present" : "missing"
+      });
+
+      const userMessage = handleNetworkError(error);
+      safeConsoleError("Error fetching properties:", userMessage);
       errors.push("Properties API unreachable");
     }
 
@@ -1143,7 +1157,14 @@ export default function Admin() {
           return renderDashboard();
       }
     } catch (error) {
-      console.error("Error rendering admin section:", error);
+      // Use consistent error logging to prevent [object Object] displays
+      logError("Error rendering admin section", error, {
+        activeSection: activeSection
+      });
+
+      const errorMessage = getErrorMessage(error);
+      safeConsoleError("Error rendering admin section:", errorMessage);
+
       return (
         <div className="text-center py-12">
           <AlertTriangle className="h-16 w-16 text-red-500 mx-auto mb-4" />
@@ -1174,7 +1195,15 @@ export default function Admin() {
       </AdminLayout>
     );
   } catch (error) {
-    console.error("Error rendering admin page:", error);
+    // Use consistent error logging to prevent [object Object] displays
+    logError("Error rendering admin page", error, {
+      user: user?.userType,
+      isAuthenticated: isAuthenticated
+    });
+
+    const errorMessage = getErrorMessage(error);
+    safeConsoleError("Error rendering admin page:", errorMessage);
+
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
