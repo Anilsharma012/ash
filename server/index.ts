@@ -339,6 +339,7 @@ import {
   createSlider,
   updateSlider,
   deleteSlider,
+  initializeSliders,
 } from "./routes/sliders";
 
 // Bank transfer routes
