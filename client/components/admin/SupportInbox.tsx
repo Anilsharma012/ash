@@ -56,9 +56,13 @@ export default function SupportInbox() {
     }
   }, [token]);
 
-  const fetchConversations = async () => {
+  const fetchConversations = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) {
+        setLoading(true);
+      } else {
+        setRefreshing(true);
+      }
       setError("");
 
       console.log("Fetching conversations...");
@@ -73,7 +77,8 @@ export default function SupportInbox() {
         console.log("Response data:", data);
 
         if (data && data.success) {
-          setConversations(data.data.conversations || []);
+          setConversations(data.data?.conversations || []);
+          setLastRefresh(new Date());
         } else if (data && data.error) {
           setError(data.error);
         } else {
@@ -93,11 +98,26 @@ export default function SupportInbox() {
         }
       }
     } catch (error) {
-      console.error("Error fetching conversations:", error);
-      setError(`Network error: ${error.message}`);
+      // Use consistent error logging to prevent [object Object] displays
+      logError("Error fetching conversations", error, {
+        endpoint: "/admin/conversations",
+        token: token ? "present" : "missing"
+      });
+
+      const errorMessage = getErrorMessage(error);
+      const userMessage = handleNetworkError(error);
+
+      safeConsoleError("Error fetching conversations:", userMessage);
+      setError(`Network error: ${userMessage}`);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
+  };
+
+  // Manual refresh function
+  const handleManualRefresh = () => {
+    fetchConversations();
   };
 
   const formatTime = (dateString: string) => {
