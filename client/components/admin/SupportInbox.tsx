@@ -176,7 +176,18 @@ export default function SupportInbox() {
 
         {error && (
           <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
-            <p className="text-red-700">{error}</p>
+            <div className="flex items-center space-x-2">
+              <AlertTriangle className="h-4 w-4 text-red-500" />
+              <p className="text-red-700">{error}</p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleManualRefresh}
+              className="mt-2"
+            >
+              Try Again
+            </Button>
           </div>
         )}
 
