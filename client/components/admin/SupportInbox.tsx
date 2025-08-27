@@ -37,11 +37,24 @@ export default function SupportInbox() {
   const { token } = useAuth();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string>("");
+  const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
 
   useEffect(() => {
-    fetchConversations();
-  }, []);
+    if (token) {
+      fetchConversations();
+
+      // Set up auto-refresh every 30 seconds for real-time updates
+      const refreshInterval = setInterval(() => {
+        if (!document.hidden) {
+          fetchConversations(true); // Silent refresh
+        }
+      }, 30000);
+
+      return () => clearInterval(refreshInterval);
+    }
+  }, [token]);
 
   const fetchConversations = async () => {
     try {
