@@ -233,16 +233,33 @@ export default function User() {
                         {user.phone}
                       </p>
                     )}
+                    {lastRefresh && (
+                      <p className="text-xs text-gray-500 mt-1">
+                        Last updated: {lastRefresh.toLocaleTimeString()}
+                      </p>
+                    )}
                   </div>
                 </div>
-                <Button
-                  variant="outline"
-                  onClick={handleLogout}
-                  className="border-red-200 text-red-600 hover:bg-red-50"
-                >
-                  <LogOut className="h-4 w-4 mr-2" />
-                  Logout
-                </Button>
+                <div className="flex items-center space-x-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleManualRefresh}
+                    disabled={loading || refreshing}
+                    className="border-gray-200"
+                  >
+                    <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+                    {refreshing ? 'Refreshing...' : 'Refresh'}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={handleLogout}
+                    className="border-red-200 text-red-600 hover:bg-red-50"
+                  >
+                    <LogOut className="h-4 w-4 mr-2" />
+                    Logout
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
