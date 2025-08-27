@@ -1481,6 +1481,13 @@ export function createServer() {
   // Public homepage slider routes
   app.get("/api/homepage-sliders", getActiveHomepageSliders);
 
+  // Sliders routes (new API for homepage hero sliders)
+  app.get("/api/sliders", getActiveSliders);
+  app.get("/api/admin/sliders", authenticateToken, requireAdmin, getAllSliders);
+  app.post("/api/admin/sliders", authenticateToken, requireAdmin, createSlider);
+  app.put("/api/admin/sliders/:sliderId", authenticateToken, requireAdmin, updateSlider);
+  app.delete("/api/admin/sliders/:sliderId", authenticateToken, requireAdmin, deleteSlider);
+
   // Bank transfer management routes
   app.get(
     "/api/admin/bank-transfers",
