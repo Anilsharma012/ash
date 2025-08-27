@@ -50,11 +50,11 @@ const HeroImageSlider: React.FC = () => {
     }
   };
 
-  // Fetch banners from API
+  // Fetch sliders from API
   useEffect(() => {
-    const fetchBanners = async () => {
+    const fetchSliders = async () => {
       try {
-        const response = await fetch("/api/banners?active=1");
+        const response = await fetch("/api/sliders?status=active&sort=sortOrder:asc");
         if (response.ok) {
           const data = await response.json();
           if (
@@ -63,44 +63,50 @@ const HeroImageSlider: React.FC = () => {
             Array.isArray(data.data) &&
             data.data.length > 0
           ) {
-            // Sort by order
-            const activeBanners = data.data.sort(
-              (a: SliderImage, b: SliderImage) =>
-                (a.order || 0) - (b.order || 0),
-            );
+            // Convert API data to component format
+            const activeSliders = data.data.map((slider: any) => ({
+              _id: slider._id,
+              imageUrl: slider.images?.[0] || slider.imageUrl,
+              linkUrl: slider.linkUrl,
+              alt: slider.title,
+              title: slider.title,
+              subtitle: slider.subtitle,
+              isActive: slider.isActive,
+              order: slider.sortOrder
+            }));
 
-            setImages(activeBanners);
-            console.log("✅ Banners loaded from API:", activeBanners.length);
+            setImages(activeSliders);
+            console.log("✅ Sliders loaded from API:", activeSliders.length);
           } else {
-            console.log("📂 No banners found, using defaults");
+            console.log("📂 No sliders found, using defaults");
             setImages(defaultImages);
           }
         } else {
           throw new Error("API response not ok");
         }
       } catch (error) {
-        console.warn("⚠️ Failed to fetch banners:", error);
-        console.log("📂 Using default banner images");
+        console.warn("⚠️ Failed to fetch sliders:", error);
+        console.log("📂 Using default slider images");
         setImages(defaultImages);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchBanners();
+    fetchSliders();
 
     // Listen for admin updates
-    const handleBannerUpdate = () => {
-      console.log("🔄 Banner update event received, refreshing...");
-      fetchBanners();
+    const handleSliderUpdate = () => {
+      console.log("🔄 Slider update event received, refreshing...");
+      fetchSliders();
     };
 
-    window.addEventListener("bannerUpdate", handleBannerUpdate);
-    window.addEventListener("bannerRefresh", handleBannerUpdate);
+    window.addEventListener("sliderUpdate", handleSliderUpdate);
+    window.addEventListener("sliderRefresh", handleSliderUpdate);
 
     return () => {
-      window.removeEventListener("bannerUpdate", handleBannerUpdate);
-      window.removeEventListener("bannerRefresh", handleBannerUpdate);
+      window.removeEventListener("sliderUpdate", handleSliderUpdate);
+      window.removeEventListener("sliderRefresh", handleSliderUpdate);
     };
   }, []);
 
