@@ -1488,6 +1488,7 @@ export function createServer() {
   app.post("/api/admin/sliders", authenticateToken, requireAdmin, createSlider);
   app.put("/api/admin/sliders/:sliderId", authenticateToken, requireAdmin, updateSlider);
   app.delete("/api/admin/sliders/:sliderId", authenticateToken, requireAdmin, deleteSlider);
+  app.post("/api/sliders/initialize", initializeSliders);
 
   // Bank transfer management routes
   app.get(
