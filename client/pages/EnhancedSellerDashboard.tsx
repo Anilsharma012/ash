@@ -123,6 +123,8 @@ export default function EnhancedSellerDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
 
   // Data states
   const [properties, setProperties] = useState<Property[]>([]);
@@ -166,11 +168,39 @@ export default function EnhancedSellerDashboard() {
     }
 
     fetchDashboardData();
-  }, [user, navigate]);
 
-  const fetchDashboardData = async () => {
+    // Set up auto-refresh every 5 minutes for dashboard data
+    const refreshInterval = setInterval(() => {
+      if (!document.hidden) { // Only refresh if tab is visible
+        fetchDashboardData(true); // Silent refresh
+      }
+    }, 5 * 60 * 1000); // 5 minutes
+
+    // Listen for window focus to refresh data when user returns
+    const handleFocus = () => {
+      const timeSinceLastRefresh = lastRefresh ? Date.now() - lastRefresh.getTime() : Infinity;
+      if (timeSinceLastRefresh > 60000) { // Refresh if more than 1 minute since last refresh
+        fetchDashboardData(true);
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      clearInterval(refreshInterval);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [user, navigate, lastRefresh]);
+
+  const fetchDashboardData = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) {
+        setLoading(true);
+      } else {
+        setRefreshing(true);
+      }
+      setError("");
+
       const token = localStorage.getItem("token");
       if (!token) {
         navigate("/login");
