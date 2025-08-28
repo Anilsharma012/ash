@@ -95,13 +95,12 @@ export interface Agent extends User {
 export interface Category {
   _id?: string;
   name: string;
-  slug: string;
-  type: "property" | "service"; // default 'property'
-  icon: string;
-  description?: string;
-  subcategories: Subcategory[];
-  order: number;
-  active: boolean;
+  slug: string; // unique auto-generated
+  iconUrl: string;
+  sortOrder: number;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface ServiceListing {
@@ -124,20 +123,15 @@ export interface ServiceListing {
 }
 
 export interface Subcategory {
-  id: string;
+  _id?: string;
+  categoryId: string; // Reference to parent Category
   name: string;
-  slug: string;
-  description?: string;
-  image?: string;
-  categoryId?: string; // Reference to parent category for services
-  filters?: {
-    bedroomOptions?: number[];
-    priceRanges?: Array<{
-      label: string;
-      min: number;
-      max: number;
-    }>;
-  };
+  slug: string; // unique per category
+  iconUrl: string;
+  sortOrder: number;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface ServiceListing {
