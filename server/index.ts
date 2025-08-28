@@ -986,17 +986,16 @@ export function createServer() {
 
   // Banner routes
   app.get("/api/banners", getActiveBanners);
-  app.get("/api/banners/:position", getBannersByPosition);
   app.get("/api/admin/banners", authenticateToken, requireAdmin, getAllBanners);
   app.post("/api/admin/banners", authenticateToken, requireAdmin, createBanner);
   app.put(
-    "/api/admin/banners/:bannerId",
+    "/api/admin/banners/:id",
     authenticateToken,
     requireAdmin,
     updateBanner,
   );
   app.delete(
-    "/api/admin/banners/:bannerId",
+    "/api/admin/banners/:id",
     authenticateToken,
     requireAdmin,
     deleteBanner,
@@ -1006,6 +1005,7 @@ export function createServer() {
     authenticateToken,
     requireAdmin,
     uploadBannerImage,
+    handleImageUpload,
   );
   app.post("/api/banners/initialize", initializeBanners);
 
