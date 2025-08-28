@@ -20,13 +20,33 @@ import {
   upload,
 } from "./routes/properties";
 
-// Category routes
+// Category routes (new system)
 import {
   getCategories,
   getCategoryBySlug,
-  getSubcategories,
-  initializeCategories,
-} from "./routes/categories";
+  getSubcategoriesByCategory,
+  getAllCategories,
+  createCategory,
+  updateCategory,
+  deleteCategory,
+  toggleCategoryActive,
+  updateCategorySortOrder,
+  uploadCategoryIcon,
+  handleIconUpload,
+} from "./routes/categories-new";
+
+// Subcategory routes (new system)
+import {
+  getAllSubcategories,
+  createSubcategory,
+  updateSubcategory,
+  deleteSubcategory,
+  toggleSubcategoryActive,
+  updateSubcategorySortOrder,
+  uploadSubcategoryIcon,
+  handleSubcategoryIconUpload,
+  getSubcategoriesByCategory as getSubcategoriesByCategoryAdmin,
+} from "./routes/subcategories-new";
 
 // Service listings routes
 import {
@@ -478,7 +498,7 @@ export function createServer() {
 
         // Check if the origin is in our allowed list
         if (allowedOrigins.includes(origin)) {
-          console.log("✅ CORS allowed for origin:", origin);
+          console.log("�� CORS allowed for origin:", origin);
           return callback(null, true);
         }
 
@@ -672,11 +692,106 @@ export function createServer() {
     updatePropertyApproval,
   );
 
-  // Category routes
-  app.get("/api/categories", getCategories);
+  // PUBLIC Category routes
+  app.get("/api/categories", getCategories); // ?active=true&withSub=true
   app.get("/api/categories/:slug", getCategoryBySlug);
-  app.get("/api/subcategories", getSubcategories);
-  app.post("/api/categories/initialize", initializeCategories);
+  app.get("/api/categories/:categorySlug/subcategories", getSubcategoriesByCategory);
+
+  // ADMIN Category routes
+  app.get(
+    "/api/admin/categories",
+    authenticateToken,
+    requireAdmin,
+    getAllCategories
+  );
+  app.post(
+    "/api/admin/categories",
+    authenticateToken,
+    requireAdmin,
+    createCategory
+  );
+  app.put(
+    "/api/admin/categories/:id",
+    authenticateToken,
+    requireAdmin,
+    updateCategory
+  );
+  app.delete(
+    "/api/admin/categories/:id",
+    authenticateToken,
+    requireAdmin,
+    deleteCategory
+  );
+  app.put(
+    "/api/admin/categories/:id/toggle",
+    authenticateToken,
+    requireAdmin,
+    toggleCategoryActive
+  );
+  app.put(
+    "/api/admin/categories/sort-order",
+    authenticateToken,
+    requireAdmin,
+    updateCategorySortOrder
+  );
+  app.post(
+    "/api/admin/categories/upload-icon",
+    authenticateToken,
+    requireAdmin,
+    uploadCategoryIcon,
+    handleIconUpload
+  );
+
+  // ADMIN Subcategory routes
+  app.get(
+    "/api/admin/subcategories",
+    authenticateToken,
+    requireAdmin,
+    getAllSubcategories
+  );
+  app.get(
+    "/api/admin/subcategories/by-category/:categoryId",
+    authenticateToken,
+    requireAdmin,
+    getSubcategoriesByCategoryAdmin
+  );
+  app.post(
+    "/api/admin/subcategories",
+    authenticateToken,
+    requireAdmin,
+    createSubcategory
+  );
+  app.put(
+    "/api/admin/subcategories/:id",
+    authenticateToken,
+    requireAdmin,
+    updateSubcategory
+  );
+  app.delete(
+    "/api/admin/subcategories/:id",
+    authenticateToken,
+    requireAdmin,
+    deleteSubcategory
+  );
+  app.put(
+    "/api/admin/subcategories/:id/toggle",
+    authenticateToken,
+    requireAdmin,
+    toggleSubcategoryActive
+  );
+  app.put(
+    "/api/admin/subcategories/sort-order",
+    authenticateToken,
+    requireAdmin,
+    updateSubcategorySortOrder
+  );
+  app.post(
+    "/api/admin/subcategories/upload-icon",
+    authenticateToken,
+    requireAdmin,
+    uploadSubcategoryIcon,
+    handleSubcategoryIconUpload
+  );
 
   // Service listings routes (public)
   app.get("/api/other-services/listings", getServiceListings);
