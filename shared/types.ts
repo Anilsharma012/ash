@@ -181,6 +181,11 @@ export interface ApiResponse<T> {
   data?: T;
   message?: string;
   error?: string;
+  meta?: {
+    updatedAt?: string;
+    etag?: string;
+    [key: string]: any;
+  };
 }
 
 // Other Services Models
