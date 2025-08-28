@@ -46,26 +46,72 @@ export default function PackagesShowcase() {
       setLoading(true);
       setError(null);
 
-      // Use the global API function as specified by user
-      const response = await (window as any).api("/plans?isActive=true");
-      const data = response.ok
-        ? response.json
-        : { success: false, error: "Failed to fetch plans" };
+      // Try the global API function first
+      console.log("🔄 Attempting to fetch packages via global API...");
 
-      if (data.success && Array.isArray(data.data)) {
+      let response;
+      let data;
+
+      try {
+        // Check if global API is available
+        if (typeof (window as any).api === 'function') {
+          response = await (window as any).api("/plans?isActive=true");
+          data = response.ok ? response.json : response.data;
+        } else {
+          console.warn("⚠️ Global API not available, using direct fetch");
+          throw new Error("Global API not available");
+        }
+      } catch (globalApiError: any) {
+        console.warn("⚠️ Global API failed, trying direct fetch:", globalApiError.message);
+
+        // Fallback to direct fetch if global API fails
+        const directResponse = await fetch("/api/plans?isActive=true", {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+
+        if (!directResponse.ok) {
+          throw new Error(`HTTP ${directResponse.status}: ${directResponse.statusText}`);
+        }
+
+        data = await directResponse.json();
+        console.log("✅ Direct fetch successful");
+      }
+
+      if (data && data.success && Array.isArray(data.data)) {
         // Limit to 3 for showcase
         const showcasePackages = data.data.slice(0, 3);
         setPackages(showcasePackages);
         setError(null);
+        console.log("✅ Packages loaded successfully:", showcasePackages.length);
       } else {
-        console.warn("Invalid packages data received:", data);
+        console.warn("⚠️ Invalid packages data received:", data);
         setError("Invalid data format received");
         setPackages([]);
       }
     } catch (error: any) {
-      console.error("Error fetching packages:", error);
-      setError(`Failed to load packages: ${error.message}`);
-      // Don't clear packages on error to avoid hiding the component
+      console.error("❌ Error fetching packages:", {
+        message: error.message,
+        name: error.name,
+        cause: error.cause
+      });
+
+      // Provide user-friendly error messages
+      let errorMessage = "Failed to load packages";
+
+      if (error.name === 'NetworkError' || error.message.includes('fetch')) {
+        errorMessage = "Network connection issue. Please check your internet connection.";
+      } else if (error.name === 'TimeoutError') {
+        errorMessage = "Request timed out. Please try again.";
+      } else if (error.message.includes('HTTP')) {
+        errorMessage = "Server error. Please try again later.";
+      }
+
+      setError(errorMessage);
+
+      // Don't clear packages on error to avoid hiding the component completely
       if (packages.length === 0) {
         setPackages([]);
       }
