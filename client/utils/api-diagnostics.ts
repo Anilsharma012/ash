@@ -1,193 +1,203 @@
-// API Diagnostics and Health Check Utilities
+/**
+ * API Diagnostics Utility
+ * Helps debug and verify API connectivity issues
+ */
 
-export interface DiagnosticResult {
+interface DiagnosticResult {
   endpoint: string;
-  status: "success" | "failure" | "timeout";
-  statusCode?: number;
-  responseTime: number;
+  success: boolean;
+  status?: number;
   error?: string;
+  responseTime?: number;
   data?: any;
 }
 
-export interface EnvironmentInfo {
-  environment: string;
-  hostname: string;
-  port: string;
-  protocol: string;
-  userAgent: string;
-  isOnline: boolean;
-  timestamp: string;
+/**
+ * Test multiple API endpoints to diagnose connectivity issues
+ */
+export async function runApiDiagnostics(): Promise<DiagnosticResult[]> {
+  const endpoints = [
+    '/api/ping',
+    '/api/plans',
+    '/api/banners?active=true',
+    '/api/categories',
+  ];
+
+  const results: DiagnosticResult[] = [];
+
+  for (const endpoint of endpoints) {
+    const startTime = Date.now();
+    
+    try {
+      console.log(`🔍 Testing endpoint: ${endpoint}`);
+      
+      const response = await fetch(endpoint, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        // Add timeout
+        signal: AbortSignal.timeout(5000)
+      });
+
+      const responseTime = Date.now() - startTime;
+      let data;
+
+      try {
+        data = await response.json();
+      } catch (parseError) {
+        data = null;
+      }
+
+      results.push({
+        endpoint,
+        success: response.ok,
+        status: response.status,
+        responseTime,
+        data: response.ok ? data : null,
+        error: response.ok ? undefined : `HTTP ${response.status}: ${response.statusText}`
+      });
+
+      console.log(`${response.ok ? '✅' : '❌'} ${endpoint}: ${response.status} (${responseTime}ms)`);
+
+    } catch (error: any) {
+      const responseTime = Date.now() - startTime;
+      
+      results.push({
+        endpoint,
+        success: false,
+        responseTime,
+        error: error.message || 'Unknown error'
+      });
+
+      console.log(`❌ ${endpoint}: ${error.message} (${responseTime}ms)`);
+    }
+  }
+
+  return results;
 }
 
-export const getEnvironmentInfo = (): EnvironmentInfo => {
-  if (typeof window === "undefined") {
-    return {
-      environment: "server",
-      hostname: "unknown",
-      port: "unknown",
-      protocol: "unknown",
-      userAgent: "server",
-      isOnline: false,
-      timestamp: new Date().toISOString(),
-    };
-  }
-
-  const { protocol, hostname, port } = window.location;
-
-  let environment = "unknown";
-  if (hostname === "localhost" || hostname === "127.0.0.1" || port === "8080") {
-    environment = "development";
-  } else if (hostname.includes(".fly.dev")) {
-    environment = "fly";
-  } else if (hostname.includes(".netlify.app")) {
-    environment = "netlify";
-  } else {
-    environment = "production";
-  }
-
-  return {
-    environment,
-    hostname,
-    port,
-    protocol,
-    userAgent: navigator.userAgent.substring(0, 100),
-    isOnline: navigator.onLine,
-    timestamp: new Date().toISOString(),
-  };
-};
-
-export const testApiEndpoint = async (
-  endpoint: string,
-  timeout = 8000,
-): Promise<DiagnosticResult> => {
+/**
+ * Test specific endpoint with detailed logging
+ */
+export async function testEndpoint(endpoint: string): Promise<DiagnosticResult> {
   const startTime = Date.now();
-
+  
   try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeout);
-
+    console.log(`🔍 Testing specific endpoint: ${endpoint}`);
+    
     const response = await fetch(endpoint, {
-      signal: controller.signal,
+      method: 'GET',
       headers: {
-        "Cache-Control": "no-cache",
-        Pragma: "no-cache",
+        'Content-Type': 'application/json',
       },
+      signal: AbortSignal.timeout(10000) // 10 second timeout
     });
 
-    clearTimeout(timeoutId);
     const responseTime = Date.now() - startTime;
-
+    
     let data;
     try {
-      const text = await response.text();
-      data = text ? JSON.parse(text) : null;
-    } catch {
+      const responseText = await response.text();
+      if (responseText.trim()) {
+        data = JSON.parse(responseText);
+      }
+    } catch (parseError) {
+      console.warn('Failed to parse response as JSON:', parseError);
       data = null;
     }
 
-    return {
+    const result = {
       endpoint,
-      status: response.ok ? "success" : "failure",
-      statusCode: response.status,
+      success: response.ok,
+      status: response.status,
       responseTime,
-      data,
-      error: response.ok
-        ? undefined
-        : `HTTP ${response.status}: ${response.statusText}`,
+      data: response.ok ? data : null,
+      error: response.ok ? undefined : `HTTP ${response.status}: ${response.statusText}`
     };
+
+    console.log(`${response.ok ? '✅' : '❌'} Result:`, result);
+    return result;
+
   } catch (error: any) {
     const responseTime = Date.now() - startTime;
-
-    if (error.name === "AbortError") {
-      return {
-        endpoint,
-        status: "timeout",
-        responseTime,
-        error: `Request timeout after ${timeout}ms`,
-      };
-    }
-
-    return {
+    
+    const result = {
       endpoint,
-      status: "failure",
+      success: false,
       responseTime,
-      error: error.message || "Unknown error",
+      error: error.message || 'Unknown error'
     };
+
+    console.log(`❌ Error result:`, result);
+    return result;
   }
-};
+}
 
-export const runApiDiagnostics = async (): Promise<{
-  environment: EnvironmentInfo;
-  tests: DiagnosticResult[];
-  recommendations: string[];
-}> => {
-  const environment = getEnvironmentInfo();
-  const tests: DiagnosticResult[] = [];
-  const recommendations: string[] = [];
+/**
+ * Log comprehensive diagnostic information
+ */
+export function logDiagnosticInfo() {
+  console.group('🔧 API Diagnostic Information');
+  
+  console.log('Current URL:', window.location.href);
+  console.log('Origin:', window.location.origin);
+  console.log('Protocol:', window.location.protocol);
+  console.log('Host:', window.location.host);
+  console.log('Hostname:', window.location.hostname);
+  console.log('Port:', window.location.port);
+  
+  console.log('User Agent:', navigator.userAgent);
+  console.log('Online Status:', navigator.onLine);
+  
+  // Check if global API is available
+  console.log('Global API Available:', typeof (window as any).api === 'function');
+  
+  // Check environment variables
+  console.log('Environment Variables:');
+  console.log('- NODE_ENV:', process.env.NODE_ENV);
+  console.log('- VITE_API_BASE_URL:', import.meta.env.VITE_API_BASE_URL);
+  
+  console.groupEnd();
+}
 
-  // Generate potential API endpoints to test
-  const baseEndpoints = [
-    "/api/ping",
-    "/api/demo",
-    "/.netlify/functions/api/ping",
-  ];
-
-  // Add environment-specific endpoints
-  if (environment.environment === "fly") {
-    baseEndpoints.push(
-      `${environment.protocol}//${environment.hostname}/api/ping`,
-    );
-  }
-
-  // Test each endpoint
-  for (const endpoint of baseEndpoints) {
-    const result = await testApiEndpoint(endpoint);
-    tests.push(result);
-  }
-
-  // Generate recommendations based on results
-  const successfulTests = tests.filter((t) => t.status === "success");
-  const failedTests = tests.filter((t) => t.status === "failure");
-  const timeoutTests = tests.filter((t) => t.status === "timeout");
-
-  if (successfulTests.length === 0) {
-    if (timeoutTests.length > 0) {
-      recommendations.push(
-        "All API endpoints are timing out. The server may be starting up or overloaded.",
-      );
-    } else if (failedTests.length > 0) {
-      recommendations.push(
-        "API endpoints are reachable but returning errors. Check server logs.",
-      );
-    } else {
-      recommendations.push(
-        "Unable to reach any API endpoints. Check network connectivity.",
-      );
-    }
+/**
+ * Run comprehensive diagnostics and log results
+ */
+export async function runComprehensiveDiagnostics() {
+  console.log('🚀 Starting comprehensive API diagnostics...');
+  
+  logDiagnosticInfo();
+  
+  const results = await runApiDiagnostics();
+  
+  console.group('📊 API Test Results');
+  results.forEach(result => {
+    const status = result.success ? '✅ PASS' : '❌ FAIL';
+    console.log(`${status} ${result.endpoint}:`, result);
+  });
+  console.groupEnd();
+  
+  const successCount = results.filter(r => r.success).length;
+  const totalCount = results.length;
+  
+  console.log(`📈 Summary: ${successCount}/${totalCount} endpoints successful`);
+  
+  if (successCount === 0) {
+    console.error('🚨 All API endpoints failed - this indicates a serious connectivity issue');
+  } else if (successCount < totalCount) {
+    console.warn('⚠️ Some API endpoints failed - this indicates intermittent issues');
   } else {
-    recommendations.push(
-      `Found ${successfulTests.length} working API endpoint(s).`,
-    );
+    console.log('🎉 All API endpoints working correctly');
   }
+  
+  return results;
+}
 
-  if (environment.environment === "fly" && !environment.isOnline) {
-    recommendations.push(
-      "Device appears to be offline. Check internet connection.",
-    );
-  }
-
-  if (
-    environment.environment === "development" &&
-    successfulTests.length === 0
-  ) {
-    recommendations.push(
-      "Development server may not be running. Try 'npm run dev'.",
-    );
-  }
-
-  return {
-    environment,
-    tests,
-    recommendations,
-  };
+// Make diagnostics available globally for debugging
+(window as any).apiDiagnostics = {
+  runDiagnostics: runApiDiagnostics,
+  testEndpoint,
+  logInfo: logDiagnosticInfo,
+  runFull: runComprehensiveDiagnostics
 };
