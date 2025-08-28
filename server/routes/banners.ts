@@ -23,7 +23,17 @@ const upload = multer({
 // Public route: GET /api/banners?active=true (sorted by sortOrder)
 export const getActiveBanners: RequestHandler = async (req, res) => {
   try {
-    const db = getDatabase();
+    let db;
+    try {
+      db = getDatabase();
+    } catch (dbError) {
+      console.log("⚠️ Database not ready, returning empty banners array");
+      return res.json({
+        success: true,
+        data: [],
+      });
+    }
+
     const { active } = req.query;
 
     // Build filter
