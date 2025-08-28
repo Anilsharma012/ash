@@ -183,13 +183,13 @@ import {
 
 // Banner routes
 import {
-  getBannersByPosition,
   getActiveBanners,
   getAllBanners,
   createBanner,
   updateBanner,
   deleteBanner,
   uploadBannerImage,
+  handleImageUpload,
   initializeBanners,
 } from "./routes/banners";
 
