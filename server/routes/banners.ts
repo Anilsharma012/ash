@@ -290,14 +290,24 @@ export const handleImageUpload: RequestHandler = async (req, res) => {
 export const initializeBanners: RequestHandler = async (req, res) => {
   try {
     const db = getDatabase();
+    const { force } = req.query;
 
     // Check if banners already exist
     const existingCount = await db.collection("banners").countDocuments();
-    if (existingCount > 0) {
+    if (existingCount > 0 && force !== 'true') {
       return res.json({
         success: true,
         message: "Banners already initialized",
+        existingCount,
+        hint: "Use ?force=true to clear and reinitialize"
       });
+    }
+
+    // If force=true, clear existing banners first
+    if (force === 'true' && existingCount > 0) {
+      console.log("🧹 Force mode: Clearing existing banners...");
+      await db.collection("banners").deleteMany({});
+      console.log(`✅ Cleared ${existingCount} existing banners`);
     }
 
     const defaultBanners: Omit<BannerAd, "_id">[] = [
