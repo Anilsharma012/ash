@@ -14,30 +14,62 @@ const HeroImageSlider: React.FC = () => {
       try {
         setLoading(true);
         setError(null);
-        
-        const response = await fetch("/api/banners?active=true");
-        
+
+        console.log("🔄 Fetching banners from API...");
+
+        // Add timeout and better error handling
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => {
+          controller.abort();
+          console.warn("⏰ Banner fetch timeout after 8 seconds");
+        }, 8000);
+
+        const response = await fetch("/api/banners?active=true", {
+          signal: controller.signal,
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+
+        clearTimeout(timeoutId);
+
         if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
         }
-        
+
         const data = await response.json();
-        
+
         if (data.success && data.data && Array.isArray(data.data)) {
           // Sort by sortOrder (ascending) as per requirements
-          const sortedBanners = data.data.sort((a: BannerAd, b: BannerAd) => 
+          const sortedBanners = data.data.sort((a: BannerAd, b: BannerAd) =>
             a.sortOrder - b.sortOrder
           );
-          
+
           setBanners(sortedBanners);
           console.log("✅ Banners loaded from API:", sortedBanners.length);
         } else {
           console.warn("⚠️ Invalid API response format:", data);
           setBanners([]);
         }
-      } catch (error) {
-        console.error("❌ Failed to fetch banners:", error);
-        setError("Failed to load banners");
+      } catch (error: any) {
+        console.error("❌ Failed to fetch banners:", {
+          message: error.message,
+          name: error.name,
+          type: error.constructor.name
+        });
+
+        // Provide user-friendly error message
+        let errorMessage = "Failed to load banners";
+
+        if (error.name === 'AbortError') {
+          errorMessage = "Banner loading timed out";
+        } else if (error.message.includes('fetch') || error.message.includes('Network')) {
+          errorMessage = "Network connection issue";
+        } else if (error.message.includes('HTTP')) {
+          errorMessage = "Server error loading banners";
+        }
+
+        setError(errorMessage);
         setBanners([]);
       } finally {
         setLoading(false);
