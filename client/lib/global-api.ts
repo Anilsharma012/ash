@@ -27,6 +27,13 @@ function api(p: string, o: any = {}) {
     }
   }
 
+  // Add timeout and better error handling
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => {
+    controller.abort();
+    console.warn("⏰ API request timeout after 10 seconds:", url);
+  }, 10000);
+
   return fetch(url, {
     method: o.method || "GET",
     headers: {
@@ -35,7 +42,10 @@ function api(p: string, o: any = {}) {
       ...(t ? { Authorization: `Bearer ${t}` } : {}),
     },
     body: bodyContent,
+    signal: controller.signal,
   }).then(async (r) => {
+    clearTimeout(timeoutId);
+
     console.log("✅ Global API response:", {
       url: url,
       status: r.status,
@@ -53,16 +63,34 @@ function api(p: string, o: any = {}) {
       json: data, // Keep for compatibility
     };
   }).catch(error => {
+    clearTimeout(timeoutId);
+
     console.error("❌ Global API error:", {
       url: url,
       endpoint: p,
       error: error.message,
       name: error.name,
-      stack: error.stack
+      type: error.constructor.name
     });
 
-    // Re-throw the error so the calling code can handle it
-    throw error;
+    // Provide more specific error messages
+    if (error.name === 'AbortError') {
+      const timeoutError = new Error(`Request timeout: ${url}`);
+      timeoutError.name = 'TimeoutError';
+      throw timeoutError;
+    }
+
+    if (error.message.includes('Failed to fetch')) {
+      const networkError = new Error(`Network error: Cannot connect to server at ${url}`);
+      networkError.name = 'NetworkError';
+      throw networkError;
+    }
+
+    // Re-throw the original error with more context
+    const enhancedError = new Error(`API request failed: ${error.message} (${url})`);
+    enhancedError.name = error.name;
+    enhancedError.cause = error;
+    throw enhancedError;
   });
 }
 
