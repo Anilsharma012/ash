@@ -188,6 +188,7 @@ const menuItems: MenuItem[] = [
     icon: Home,
     children: [
       { id: "slider", label: "Slider", icon: Sliders },
+      { id: "banners", label: "Banners", icon: Megaphone },
       { id: "feature-section", label: "Feature Section", icon: Star },
     ],
   },
