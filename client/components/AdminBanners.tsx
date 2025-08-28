@@ -1,14 +1,22 @@
 import { useState, useEffect } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Textarea } from "./ui/textarea";
+import { Switch } from "./ui/switch";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "./ui/select";
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "./ui/dialog";
 import {
   Plus,
   Edit2,
@@ -16,50 +24,52 @@ import {
   Save,
   X,
   Upload,
-  Eye,
-  Calendar,
-  Link,
+  Search,
   Image as ImageIcon,
+  Link,
+  ArrowUpDown,
 } from "lucide-react";
 import { BannerAd } from "@shared/types";
+import { useToast } from "./ui/use-toast";
 
 interface AdminBannersProps {
   token: string;
 }
 
-const bannerPositions = [
-  { value: "homepage_top", label: "Homepage Top" },
-  { value: "homepage_middle", label: "Homepage Middle" },
-  { value: "homepage_bottom", label: "Homepage Bottom" },
-  { value: "property_top", label: "Property Page Top" },
-  { value: "property_sidebar", label: "Property Page Sidebar" },
-];
-
 export default function AdminBanners({ token }: AdminBannersProps) {
   const [banners, setBanners] = useState<BannerAd[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [editingBanner, setEditingBanner] = useState<string | null>(null);
+  const [showDialog, setShowDialog] = useState(false);
+  const [editingBanner, setEditingBanner] = useState<BannerAd | null>(null);
+  const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [uploading, setUploading] = useState(false);
+  const { toast } = useToast();
+
   const [formData, setFormData] = useState({
     title: "",
-    description: "",
-    image: "",
+    imageUrl: "",
     link: "",
-    position: "",
-    priority: 5,
-    startDate: "",
-    endDate: "",
-    active: true,
+    isActive: true,
+    sortOrder: 1,
   });
 
   useEffect(() => {
     fetchBanners();
-  }, []);
+  }, [search, currentPage]);
 
   const fetchBanners = async () => {
     try {
       setLoading(true);
-      const response = await fetch("/api/admin/banners", {
+      const params = new URLSearchParams({
+        page: currentPage.toString(),
+        limit: "10",
+        ...(search && { search }),
+      });
+      
+      const response = await fetch(`/api/admin/banners?${params}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -68,9 +78,22 @@ export default function AdminBanners({ token }: AdminBannersProps) {
 
       if (data.success) {
         setBanners(data.data.banners);
+        setTotalPages(data.data.pagination.pages);
+        setTotal(data.data.pagination.total);
+      } else {
+        toast({
+          title: "Error",
+          description: data.error || "Failed to fetch banners",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error("Error fetching banners:", error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch banners",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
@@ -84,7 +107,17 @@ export default function AdminBanners({ token }: AdminBannersProps) {
   };
 
   const handleImageUpload = async (file: File) => {
+    if (file.size > 2 * 1024 * 1024) {
+      toast({
+        title: "Error",
+        description: "Image size must be less than 2MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
+      setUploading(true);
       const uploadFormData = new FormData();
       uploadFormData.append("image", file);
 
@@ -99,21 +132,56 @@ export default function AdminBanners({ token }: AdminBannersProps) {
       const data = await response.json();
 
       if (data.success) {
-        handleInputChange("image", data.data.imageUrl);
-        alert("Image uploaded successfully!");
+        handleInputChange("imageUrl", data.data.imageUrl);
+        toast({
+          title: "Success",
+          description: "Image uploaded successfully",
+        });
       } else {
-        alert("Failed to upload image");
+        toast({
+          title: "Error",
+          description: data.error || "Failed to upload image",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error("Error uploading image:", error);
-      alert("Failed to upload image");
+      toast({
+        title: "Error",
+        description: "Failed to upload image",
+        variant: "destructive",
+      });
+    } finally {
+      setUploading(false);
     }
   };
 
-  const handleCreateBanner = async () => {
+  const handleSubmit = async () => {
+    if (!formData.title.trim() || !formData.imageUrl.trim() || !formData.link.trim()) {
+      toast({
+        title: "Error",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
-      const response = await fetch("/api/admin/banners", {
-        method: "POST",
+      const isEditing = !!editingBanner;
+      const url = isEditing 
+        ? `/api/admin/banners/${editingBanner._id}` 
+        : "/api/admin/banners";
+      
+      const method = isEditing ? "PUT" : "POST";
+
+      // Optimistic update for editing
+      if (isEditing) {
+        const updatedBanner = { ...editingBanner, ...formData };
+        setBanners(prev => prev.map(b => b._id === editingBanner._id ? updatedBanner : b));
+      }
+
+      const response = await fetch(url, {
+        method,
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
@@ -124,52 +192,48 @@ export default function AdminBanners({ token }: AdminBannersProps) {
       const data = await response.json();
 
       if (data.success) {
-        fetchBanners();
+        toast({
+          title: "Success",
+          description: `Banner ${isEditing ? 'updated' : 'created'} successfully`,
+        });
+        fetchBanners(); // Refresh to get accurate data
         resetForm();
-        setShowAddForm(false);
-        alert("Banner created successfully!");
+        setShowDialog(false);
       } else {
-        alert(data.error || "Failed to create banner");
+        // Revert optimistic update on error
+        if (isEditing) {
+          setBanners(prev => prev.map(b => b._id === editingBanner._id ? editingBanner : b));
+        }
+        toast({
+          title: "Error",
+          description: data.error || `Failed to ${isEditing ? 'update' : 'create'} banner`,
+          variant: "destructive",
+        });
       }
     } catch (error) {
-      console.error("Error creating banner:", error);
-      alert("Failed to create banner");
-    }
-  };
-
-  const handleUpdateBanner = async (bannerId: string) => {
-    try {
-      const response = await fetch(`/api/admin/banners/${bannerId}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(formData),
+      // Revert optimistic update on error
+      if (editingBanner) {
+        setBanners(prev => prev.map(b => b._id === editingBanner._id ? editingBanner : b));
+      }
+      console.error("Error saving banner:", error);
+      toast({
+        title: "Error",
+        description: `Failed to ${editingBanner ? 'update' : 'create'} banner`,
+        variant: "destructive",
       });
-
-      const data = await response.json();
-
-      if (data.success) {
-        fetchBanners();
-        setEditingBanner(null);
-        resetForm();
-        alert("Banner updated successfully!");
-      } else {
-        alert(data.error || "Failed to update banner");
-      }
-    } catch (error) {
-      console.error("Error updating banner:", error);
-      alert("Failed to update banner");
     }
   };
 
-  const handleDeleteBanner = async (bannerId: string) => {
+  const handleDelete = async (bannerId: string) => {
     if (!confirm("Are you sure you want to delete this banner?")) {
       return;
     }
 
     try {
+      // Optimistic update
+      const bannerToDelete = banners.find(b => b._id === bannerId);
+      setBanners(prev => prev.filter(b => b._id !== bannerId));
+
       const response = await fetch(`/api/admin/banners/${bannerId}`, {
         method: "DELETE",
         headers: {
@@ -180,71 +244,101 @@ export default function AdminBanners({ token }: AdminBannersProps) {
       const data = await response.json();
 
       if (data.success) {
-        fetchBanners();
-        alert("Banner deleted successfully!");
+        toast({
+          title: "Success",
+          description: "Banner deleted successfully",
+        });
+        fetchBanners(); // Refresh pagination counts
       } else {
-        alert(data.error || "Failed to delete banner");
+        // Revert optimistic update on error
+        if (bannerToDelete) {
+          setBanners(prev => [...prev, bannerToDelete]);
+        }
+        toast({
+          title: "Error",
+          description: data.error || "Failed to delete banner",
+          variant: "destructive",
+        });
       }
     } catch (error) {
+      // Revert optimistic update on error
+      fetchBanners();
       console.error("Error deleting banner:", error);
-      alert("Failed to delete banner");
+      toast({
+        title: "Error",
+        description: "Failed to delete banner",
+        variant: "destructive",
+      });
     }
   };
 
-  const handleEditBanner = (banner: BannerAd) => {
+  const handleToggleActive = async (banner: BannerAd) => {
+    try {
+      // Optimistic update
+      const updatedBanner = { ...banner, isActive: !banner.isActive };
+      setBanners(prev => prev.map(b => b._id === banner._id ? updatedBanner : b));
+
+      const response = await fetch(`/api/admin/banners/${banner._id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ isActive: !banner.isActive }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        toast({
+          title: "Success",
+          description: `Banner ${!banner.isActive ? 'activated' : 'deactivated'}`,
+        });
+      } else {
+        // Revert optimistic update on error
+        setBanners(prev => prev.map(b => b._id === banner._id ? banner : b));
+        toast({
+          title: "Error",
+          description: data.error || "Failed to update banner",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      // Revert optimistic update on error
+      setBanners(prev => prev.map(b => b._id === banner._id ? banner : b));
+      console.error("Error toggling banner:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update banner",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleEdit = (banner: BannerAd) => {
     setFormData({
       title: banner.title,
-      description: banner.description,
-      image: banner.image,
-      link: banner.link || "",
-      position: banner.position,
-      priority: banner.priority,
-      startDate: new Date(banner.startDate).toISOString().split("T")[0],
-      endDate: new Date(banner.endDate).toISOString().split("T")[0],
-      active: banner.active,
+      imageUrl: banner.imageUrl,
+      link: banner.link,
+      isActive: banner.isActive,
+      sortOrder: banner.sortOrder,
     });
-    setEditingBanner(banner._id!);
-    setShowAddForm(true);
+    setEditingBanner(banner);
+    setShowDialog(true);
   };
 
   const resetForm = () => {
     setFormData({
       title: "",
-      description: "",
-      image: "",
+      imageUrl: "",
       link: "",
-      position: "",
-      priority: 5,
-      startDate: "",
-      endDate: "",
-      active: true,
+      isActive: true,
+      sortOrder: 1,
     });
     setEditingBanner(null);
   };
 
-  const getBannerStatusColor = (banner: BannerAd) => {
-    const now = new Date();
-    const start = new Date(banner.startDate);
-    const end = new Date(banner.endDate);
-
-    if (!banner.active) return "bg-gray-100 text-gray-800";
-    if (now < start) return "bg-yellow-100 text-yellow-800";
-    if (now > end) return "bg-red-100 text-red-800";
-    return "bg-green-100 text-green-800";
-  };
-
-  const getBannerStatus = (banner: BannerAd) => {
-    const now = new Date();
-    const start = new Date(banner.startDate);
-    const end = new Date(banner.endDate);
-
-    if (!banner.active) return "Inactive";
-    if (now < start) return "Scheduled";
-    if (now > end) return "Expired";
-    return "Active";
-  };
-
-  if (loading) {
+  if (loading && banners.length === 0) {
     return (
       <div className="flex items-center justify-center py-20">
         <div className="text-center">
@@ -259,273 +353,242 @@ export default function AdminBanners({ token }: AdminBannersProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">Banner Management</h1>
-        <Button
-          onClick={() => {
-            resetForm();
-            setShowAddForm(true);
-          }}
-          className="bg-[#C70000] hover:bg-[#A60000] text-white"
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          Add Banner
-        </Button>
-      </div>
-
-      {/* Add/Edit Banner Form */}
-      {showAddForm && (
-        <div className="bg-white p-6 rounded-lg shadow border">
-          <h3 className="text-lg font-semibold mb-4">
-            {editingBanner ? "Edit Banner" : "Add New Banner"}
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium mb-2">Title *</label>
-              <Input
-                value={formData.title}
-                onChange={(e) => handleInputChange("title", e.target.value)}
-                placeholder="Banner title"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                Position *
-              </label>
-              <Select
-                value={formData.position}
-                onValueChange={(value) => handleInputChange("position", value)}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select position" />
-                </SelectTrigger>
-                <SelectContent>
-                  {bannerPositions.map((pos) => (
-                    <SelectItem key={pos.value} value={pos.value}>
-                      {pos.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium mb-2">
-                Description
-              </label>
-              <Textarea
-                value={formData.description}
-                onChange={(e) =>
-                  handleInputChange("description", e.target.value)
-                }
-                placeholder="Banner description"
-                rows={3}
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                Image URL *
-              </label>
-              <div className="flex space-x-2">
-                <Input
-                  value={formData.image}
-                  onChange={(e) => handleInputChange("image", e.target.value)}
-                  placeholder="Image URL or upload image"
-                  required
-                />
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handleImageUpload(file);
-                  }}
-                  className="hidden"
-                  id="image-upload"
-                />
-                <label
-                  htmlFor="image-upload"
-                  className="px-3 py-2 border border-gray-300 rounded-md cursor-pointer hover:bg-gray-50 flex items-center"
-                >
-                  <Upload className="h-4 w-4" />
-                </label>
-              </div>
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">Link URL</label>
-              <Input
-                value={formData.link}
-                onChange={(e) => handleInputChange("link", e.target.value)}
-                placeholder="https://example.com"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                Priority (1-10)
-              </label>
-              <Input
-                type="number"
-                min="1"
-                max="10"
-                value={formData.priority}
-                onChange={(e) =>
-                  handleInputChange("priority", parseInt(e.target.value))
-                }
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                Start Date *
-              </label>
-              <Input
-                type="date"
-                value={formData.startDate}
-                onChange={(e) => handleInputChange("startDate", e.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                End Date *
-              </label>
-              <Input
-                type="date"
-                value={formData.endDate}
-                onChange={(e) => handleInputChange("endDate", e.target.value)}
-                required
-              />
-            </div>
-            <div className="flex items-center space-x-2">
-              <input
-                type="checkbox"
-                id="active"
-                checked={formData.active}
-                onChange={(e) => handleInputChange("active", e.target.checked)}
-                className="rounded border-gray-300 text-[#C70000] focus:ring-[#C70000]"
-              />
-              <label htmlFor="active" className="text-sm font-medium">
-                Active
-              </label>
-            </div>
-          </div>
-
-          {/* Preview */}
-          {formData.image && (
-            <div className="mt-4">
-              <label className="block text-sm font-medium mb-2">Preview</label>
-              <div className="w-full h-32 bg-gray-100 rounded-lg overflow-hidden">
-                <img
-                  src={formData.image}
-                  alt="Banner preview"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            </div>
-          )}
-
-          <div className="flex space-x-2 mt-6">
+        <Dialog open={showDialog} onOpenChange={setShowDialog}>
+          <DialogTrigger asChild>
             <Button
-              onClick={() =>
-                editingBanner
-                  ? handleUpdateBanner(editingBanner)
-                  : handleCreateBanner()
-              }
+              onClick={resetForm}
               className="bg-[#C70000] hover:bg-[#A60000] text-white"
             >
-              <Save className="h-4 w-4 mr-2" />
-              {editingBanner ? "Update Banner" : "Create Banner"}
+              <Plus className="h-4 w-4 mr-2" />
+              Add Banner
             </Button>
-            <Button
-              onClick={() => {
-                setShowAddForm(false);
-                resetForm();
-              }}
-              variant="outline"
-            >
-              <X className="h-4 w-4 mr-2" />
-              Cancel
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* Banners List */}
-      <div className="space-y-4">
-        {banners.map((banner) => (
-          <div
-            key={banner._id}
-            className="bg-white rounded-lg shadow border p-6"
-          >
-            <div className="flex items-start justify-between">
-              <div className="flex space-x-4">
-                <div className="w-24 h-16 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0">
-                  <img
-                    src={banner.image}
-                    alt={banner.title}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-semibold text-gray-900 mb-1">
-                    {banner.title}
-                  </h3>
-                  <p className="text-sm text-gray-600 mb-2">
-                    {banner.description}
-                  </p>
-                  <div className="flex items-center space-x-4 text-xs text-gray-500">
-                    <span>Position: {banner.position}</span>
-                    <span>Priority: {banner.priority}</span>
-                    <span className="flex items-center">
-                      <Calendar className="h-3 w-3 mr-1" />
-                      {new Date(banner.startDate).toLocaleDateString()} -{" "}
-                      {new Date(banner.endDate).toLocaleDateString()}
-                    </span>
-                    {banner.link && (
-                      <span className="flex items-center">
-                        <Link className="h-3 w-3 mr-1" />
-                        Has Link
-                      </span>
-                    )}
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>
+                {editingBanner ? "Edit Banner" : "Add New Banner"}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">Title *</label>
+                <Input
+                  value={formData.title}
+                  onChange={(e) => handleInputChange("title", e.target.value)}
+                  placeholder="Enter banner title"
+                  required
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium mb-2">Image *</label>
+                <div className="space-y-2">
+                  <div className="flex space-x-2">
+                    <Input
+                      value={formData.imageUrl}
+                      onChange={(e) => handleInputChange("imageUrl", e.target.value)}
+                      placeholder="Enter image URL or upload image"
+                      required
+                    />
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleImageUpload(file);
+                      }}
+                      className="hidden"
+                      id="image-upload"
+                    />
+                    <label
+                      htmlFor="image-upload"
+                      className="px-3 py-2 border border-gray-300 rounded-md cursor-pointer hover:bg-gray-50 flex items-center"
+                    >
+                      <Upload className="h-4 w-4" />
+                    </label>
                   </div>
+                  <p className="text-xs text-gray-500">Max file size: 2MB</p>
+                  {formData.imageUrl && (
+                    <div className="w-full h-32 bg-gray-100 rounded-lg overflow-hidden">
+                      <img
+                        src={formData.imageUrl}
+                        alt="Banner preview"
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = '/placeholder.svg';
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Link URL *</label>
+                <Input
+                  value={formData.link}
+                  onChange={(e) => handleInputChange("link", e.target.value)}
+                  placeholder="https://example.com"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Sort Order</label>
+                <Input
+                  type="number"
+                  min="1"
+                  value={formData.sortOrder}
+                  onChange={(e) =>
+                    handleInputChange("sortOrder", parseInt(e.target.value) || 1)
+                  }
+                  placeholder="1"
+                />
+                <p className="text-xs text-gray-500 mt-1">Lower numbers appear first</p>
+              </div>
+
               <div className="flex items-center space-x-2">
-                <span
-                  className={`px-2 py-1 text-xs rounded-full ${getBannerStatusColor(banner)}`}
-                >
-                  {getBannerStatus(banner)}
-                </span>
+                <Switch
+                  checked={formData.isActive}
+                  onCheckedChange={(checked) => handleInputChange("isActive", checked)}
+                />
+                <label className="text-sm font-medium">Active</label>
+              </div>
+
+              <div className="flex space-x-2 pt-4">
                 <Button
-                  onClick={() => handleEditBanner(banner)}
-                  variant="outline"
-                  size="sm"
+                  onClick={handleSubmit}
+                  className="bg-[#C70000] hover:bg-[#A60000] text-white"
+                  disabled={uploading}
                 >
-                  <Edit2 className="h-4 w-4" />
+                  <Save className="h-4 w-4 mr-2" />
+                  {editingBanner ? "Update Banner" : "Create Banner"}
                 </Button>
                 <Button
-                  onClick={() => handleDeleteBanner(banner._id!)}
+                  onClick={() => {
+                    setShowDialog(false);
+                    resetForm();
+                  }}
                   variant="outline"
-                  size="sm"
-                  className="text-red-600 hover:text-red-700"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <X className="h-4 w-4 mr-2" />
+                  Cancel
                 </Button>
               </div>
             </div>
-          </div>
-        ))}
+          </DialogContent>
+        </Dialog>
+      </div>
 
-        {banners.length === 0 && (
+      {/* Search */}
+      <div className="flex items-center space-x-4">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+          <Input
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setCurrentPage(1);
+            }}
+            placeholder="Search banners..."
+            className="pl-10"
+          />
+        </div>
+        <div className="text-sm text-gray-500">
+          {total} banner{total !== 1 ? 's' : ''}
+        </div>
+      </div>
+
+      {/* Banners Table */}
+      <div className="bg-white rounded-lg shadow border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-20">Image</TableHead>
+              <TableHead>Title</TableHead>
+              <TableHead>Link</TableHead>
+              <TableHead className="w-24">
+                <div className="flex items-center">
+                  <ArrowUpDown className="h-4 w-4 mr-1" />
+                  Order
+                </div>
+              </TableHead>
+              <TableHead className="w-20">Status</TableHead>
+              <TableHead className="w-32">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {banners.map((banner) => (
+              <TableRow key={banner._id}>
+                <TableCell>
+                  <div className="w-16 h-10 bg-gray-100 rounded overflow-hidden">
+                    <img
+                      src={banner.imageUrl}
+                      alt={banner.title}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = '/placeholder.svg';
+                      }}
+                    />
+                  </div>
+                </TableCell>
+                <TableCell className="font-medium">{banner.title}</TableCell>
+                <TableCell>
+                  <a
+                    href={banner.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-600 hover:text-blue-800 flex items-center"
+                  >
+                    <Link className="h-3 w-3 mr-1" />
+                    <span className="truncate max-w-32">{banner.link}</span>
+                  </a>
+                </TableCell>
+                <TableCell>{banner.sortOrder}</TableCell>
+                <TableCell>
+                  <Switch
+                    checked={banner.isActive}
+                    onCheckedChange={() => handleToggleActive(banner)}
+                    size="sm"
+                  />
+                </TableCell>
+                <TableCell>
+                  <div className="flex space-x-1">
+                    <Button
+                      onClick={() => handleEdit(banner)}
+                      variant="outline"
+                      size="sm"
+                    >
+                      <Edit2 className="h-3 w-3" />
+                    </Button>
+                    <Button
+                      onClick={() => handleDelete(banner._id!)}
+                      variant="outline"
+                      size="sm"
+                      className="text-red-600 hover:text-red-700"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+
+        {banners.length === 0 && !loading && (
           <div className="text-center py-12">
             <ImageIcon className="h-12 w-12 text-gray-400 mx-auto mb-4" />
             <h3 className="text-lg font-medium text-gray-900 mb-2">
-              No Banners Yet
+              No Banners Found
             </h3>
             <p className="text-gray-600 mb-4">
-              Create your first banner to start advertising on the homepage
+              {search ? "No banners match your search" : "Create your first banner to get started"}
             </p>
             <Button
               onClick={() => {
                 resetForm();
-                setShowAddForm(true);
+                setShowDialog(true);
               }}
               className="bg-[#C70000] hover:bg-[#A60000] text-white"
             >
@@ -534,6 +597,33 @@ export default function AdminBanners({ token }: AdminBannersProps) {
           </div>
         )}
       </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between">
+          <div className="text-sm text-gray-500">
+            Page {currentPage} of {totalPages}
+          </div>
+          <div className="flex space-x-2">
+            <Button
+              onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+              disabled={currentPage === 1}
+              variant="outline"
+              size="sm"
+            >
+              Previous
+            </Button>
+            <Button
+              onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+              disabled={currentPage === totalPages}
+              variant="outline"
+              size="sm"
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
