@@ -2,6 +2,13 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 
+// Import API diagnostics for debugging (only in development)
+if (import.meta.env.DEV) {
+  import("./utils/api-diagnostics").then(() => {
+    console.log("🔧 API diagnostics loaded. Use window.apiDiagnostics to debug API issues.");
+  });
+}
+
 // Get the root element
 const container = document.getElementById("root");
 
