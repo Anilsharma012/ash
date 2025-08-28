@@ -292,21 +292,11 @@ export interface Transaction {
 export interface BannerAd {
   _id?: string;
   title: string;
-  description: string;
-  image: string;
-  link?: string;
-  position:
-    | "homepage_top"
-    | "homepage_middle"
-    | "homepage_bottom"
-    | "property_top"
-    | "property_sidebar";
-  active: boolean;
-  priority: number;
-  startDate: Date;
-  endDate: Date;
+  imageUrl: string;
+  link: string;
+  isActive: boolean;
+  sortOrder: number;
   createdAt: Date;
-  updatedAt: Date;
 }
 
 // Analytics Types
