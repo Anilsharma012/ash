@@ -108,6 +108,30 @@ const HeroImageSlider: React.FC = () => {
     };
   }, []);
 
+  // Setup carousel API and autoplay
+  useEffect(() => {
+    if (!api) return;
+
+    api.on("select", () => {
+      setCurrent(api.selectedScrollSnap());
+    });
+  }, [api]);
+
+  // Autoplay functionality
+  useEffect(() => {
+    if (!api || banners.length <= 1) return;
+
+    const autoplay = setInterval(() => {
+      if (api.canScrollNext()) {
+        api.scrollNext();
+      } else {
+        api.scrollTo(0); // Loop back to start
+      }
+    }, 5000); // 5 seconds autoplay
+
+    return () => clearInterval(autoplay);
+  }, [api, banners.length]);
+
   // Handle banner click
   const handleBannerClick = (banner: BannerAd) => {
     if (banner.link) {
@@ -121,43 +145,12 @@ const HeroImageSlider: React.FC = () => {
     }
   };
 
-  const nextSlide = () => {
-    setBanners(prev => {
-      if (prev.length === 0) return prev;
-      setCurrentSlide((current) => (current + 1) % prev.length);
-      return prev;
-    });
-  };
-
-  const prevSlide = () => {
-    setBanners(prev => {
-      if (prev.length === 0) return prev;
-      setCurrentSlide((current) => (current - 1 + prev.length) % prev.length);
-      return prev;
-    });
-  };
-
+  // Handle dot navigation
   const goToSlide = (index: number) => {
-    setCurrentSlide(index);
-  };
-
-  // Auto-slide every 5 seconds (autoplay as per requirements)
-  useEffect(() => {
-    if (banners.length <= 1) return; // Don't auto-play if only one or no banners
-
-    const interval = setInterval(() => {
-      nextSlide();
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, [banners.length]);
-
-  // Reset current slide if it's out of bounds
-  useEffect(() => {
-    if (currentSlide >= banners.length && banners.length > 0) {
-      setCurrentSlide(0);
+    if (api) {
+      api.scrollTo(index);
     }
-  }, [banners.length, currentSlide]);
+  };
 
   // Show skeleton while loading
   if (loading) {
