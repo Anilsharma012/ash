@@ -175,87 +175,85 @@ const HeroImageSlider: React.FC = () => {
 
   return (
     <div className="relative w-full h-[300px] sm:h-[400px] md:h-[450px] lg:h-[500px] overflow-hidden bg-gray-900">
-      {/* Image Container */}
-      <div className="relative w-full h-full">
-        {banners.map((banner, index) => (
-          <div
-            key={banner._id || index}
-            className={`hero-slide absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-              index === currentSlide ? "opacity-100" : "opacity-0"
-            } ${banner.link ? "cursor-pointer" : ""}`}
-            onClick={() => handleBannerClick(banner)}
-          >
-            {/* Lazy-load images as per requirements */}
-            <img
-              src={banner.imageUrl}
-              alt={banner.title}
-              className="w-full h-full object-cover"
-              loading={index === 0 ? "eager" : "lazy"} // Load first image immediately, others lazily
-              onError={(e) => {
-                // Fallback if image fails to load
-                console.warn("⚠️ Failed to load banner image:", banner.imageUrl);
-                (e.target as HTMLImageElement).src = 
-                  "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1200&h=500&fit=crop&q=80";
-              }}
-            />
-            {/* Dark overlay + heading/subtext as per requirements */}
-            <div className="absolute inset-0 bg-black bg-opacity-50"></div>
-          </div>
-        ))}
-      </div>
-
-      {/* Navigation Arrows */}
-      {banners.length > 1 && (
-        <>
-          <button
-            onClick={prevSlide}
-            className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white p-2 rounded-full transition-all duration-200 backdrop-blur-sm z-10"
-            aria-label="Previous slide"
-          >
-            <ChevronLeft className="w-6 h-6" />
-          </button>
-
-          <button
-            onClick={nextSlide}
-            className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white p-2 rounded-full transition-all duration-200 backdrop-blur-sm z-10"
-            aria-label="Next slide"
-          >
-            <ChevronRight className="w-6 h-6" />
-          </button>
-        </>
-      )}
-
-      {/* Content Overlay - Dark overlay + heading/subtext */}
-      <div className="absolute inset-0 flex items-center justify-center z-10">
-        <div className="text-center text-white px-4 max-w-4xl mx-auto">
-          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-2 md:mb-4 drop-shadow-lg">
-            {banners[currentSlide]?.title || "Find Your Perfect Property"}
-          </h1>
-          <p className="text-sm sm:text-base md:text-lg lg:text-xl xl:text-2xl text-gray-200 mb-4 md:mb-8 drop-shadow-md max-w-2xl mx-auto">
-            Discover amazing properties with our trusted platform
-          </p>
-          {banners[currentSlide]?.link && (
-            <div className="mt-4">
-              <button
-                onClick={() => handleBannerClick(banners[currentSlide])}
-                className="bg-[#C70000] hover:bg-[#A60000] text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200 shadow-lg"
+      <Carousel
+        opts={{
+          align: "start",
+          loop: true,
+        }}
+        setApi={setApi}
+        className="w-full h-full"
+      >
+        <CarouselContent className="h-full">
+          {banners.map((banner, index) => (
+            <CarouselItem key={banner._id || index} className="h-full">
+              <div
+                className={`relative w-full h-full ${banner.link ? "cursor-pointer" : ""}`}
+                onClick={() => handleBannerClick(banner)}
               >
-                Learn More
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
+                {/* Banner Image */}
+                <img
+                  src={banner.imageUrl}
+                  alt={banner.title}
+                  className="w-full h-full object-cover"
+                  loading={index === 0 ? "eager" : "lazy"} // Load first image immediately, others lazily
+                  onError={(e) => {
+                    // Fallback if image fails to load
+                    console.warn("⚠️ Failed to load banner image:", banner.imageUrl);
+                    (e.target as HTMLImageElement).src =
+                      "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1200&h=500&fit=crop&q=80";
+                  }}
+                />
+
+                {/* Dark overlay + heading/subtext as per requirements */}
+                <div className="absolute inset-0 bg-black bg-opacity-50"></div>
+
+                {/* Content Overlay */}
+                <div className="absolute inset-0 flex items-center justify-center z-10">
+                  <div className="text-center text-white px-4 max-w-4xl mx-auto">
+                    <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-2 md:mb-4 drop-shadow-lg">
+                      {banner.title || "Find Your Perfect Property"}
+                    </h1>
+                    <p className="text-sm sm:text-base md:text-lg lg:text-xl xl:text-2xl text-gray-200 mb-4 md:mb-8 drop-shadow-md max-w-2xl mx-auto">
+                      Discover amazing properties with our trusted platform
+                    </p>
+                    {banner.link && (
+                      <div className="mt-4">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation(); // Prevent double click
+                            handleBannerClick(banner);
+                          }}
+                          className="bg-[#C70000] hover:bg-[#A60000] text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200 shadow-lg"
+                        >
+                          Learn More
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+
+        {/* Navigation Arrows */}
+        {banners.length > 1 && (
+          <>
+            <CarouselPrevious className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white border-none backdrop-blur-sm z-10" />
+            <CarouselNext className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-white bg-opacity-20 hover:bg-opacity-30 text-white border-none backdrop-blur-sm z-10" />
+          </>
+        )}
+      </Carousel>
 
       {/* Slide Indicators (Dots) */}
       {banners.length > 1 && (
-        <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2 z-10">
+        <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2 z-20">
           {banners.map((_, index) => (
             <button
               key={index}
               onClick={() => goToSlide(index)}
               className={`w-3 h-3 rounded-full transition-all duration-200 ${
-                index === currentSlide
+                index === current
                   ? "bg-white scale-110"
                   : "bg-white bg-opacity-50 hover:bg-opacity-75"
               }`}
@@ -271,7 +269,7 @@ const HeroImageSlider: React.FC = () => {
           <div
             className="h-full bg-white bg-opacity-70 transition-all duration-300 ease-in-out"
             style={{
-              width: `${((currentSlide + 1) / banners.length) * 100}%`,
+              width: `${((current + 1) / banners.length) * 100}%`,
             }}
           />
         </div>
