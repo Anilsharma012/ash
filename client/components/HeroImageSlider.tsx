@@ -55,11 +55,12 @@ const HeroImageSlider: React.FC = () => {
         console.error("❌ Failed to fetch banners:", {
           message: error.message,
           name: error.name,
-          type: error.constructor.name
+          type: error.constructor.name,
+          toString: error.toString()
         });
 
-        // Provide user-friendly error message
-        let errorMessage = "Failed to load banners";
+        // Provide user-friendly error message - but don't show to user if just no banners
+        let errorMessage = "";
 
         if (error.name === 'AbortError') {
           errorMessage = "Banner loading timed out";
@@ -67,9 +68,15 @@ const HeroImageSlider: React.FC = () => {
           errorMessage = "Network connection issue";
         } else if (error.message.includes('HTTP')) {
           errorMessage = "Server error loading banners";
+        } else {
+          // For other errors, just log them but don't show to user
+          console.warn("⚠️ Banner fetch error (hidden from user):", error.toString());
         }
 
-        setError(errorMessage);
+        // Only set error if it's a serious issue, not just missing banners
+        if (errorMessage) {
+          setError(errorMessage);
+        }
         setBanners([]);
       } finally {
         setLoading(false);
