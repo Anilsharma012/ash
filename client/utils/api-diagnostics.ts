@@ -17,27 +17,27 @@ interface DiagnosticResult {
  */
 export async function runApiDiagnostics(): Promise<DiagnosticResult[]> {
   const endpoints = [
-    '/api/ping',
-    '/api/plans',
-    '/api/banners?active=true',
-    '/api/categories',
+    "/api/ping",
+    "/api/plans",
+    "/api/banners?active=true",
+    "/api/categories",
   ];
 
   const results: DiagnosticResult[] = [];
 
   for (const endpoint of endpoints) {
     const startTime = Date.now();
-    
+
     try {
       console.log(`🔍 Testing endpoint: ${endpoint}`);
-      
+
       const response = await fetch(endpoint, {
-        method: 'GET',
+        method: "GET",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         // Add timeout
-        signal: AbortSignal.timeout(5000)
+        signal: AbortSignal.timeout(5000),
       });
 
       const responseTime = Date.now() - startTime;
@@ -55,19 +55,22 @@ export async function runApiDiagnostics(): Promise<DiagnosticResult[]> {
         status: response.status,
         responseTime,
         data: response.ok ? data : null,
-        error: response.ok ? undefined : `HTTP ${response.status}: ${response.statusText}`
+        error: response.ok
+          ? undefined
+          : `HTTP ${response.status}: ${response.statusText}`,
       });
 
-      console.log(`${response.ok ? '✅' : '❌'} ${endpoint}: ${response.status} (${responseTime}ms)`);
-
+      console.log(
+        `${response.ok ? "✅" : "❌"} ${endpoint}: ${response.status} (${responseTime}ms)`,
+      );
     } catch (error: any) {
       const responseTime = Date.now() - startTime;
-      
+
       results.push({
         endpoint,
         success: false,
         responseTime,
-        error: error.message || 'Unknown error'
+        error: error.message || "Unknown error",
       });
 
       console.log(`❌ ${endpoint}: ${error.message} (${responseTime}ms)`);
@@ -80,22 +83,24 @@ export async function runApiDiagnostics(): Promise<DiagnosticResult[]> {
 /**
  * Test specific endpoint with detailed logging
  */
-export async function testEndpoint(endpoint: string): Promise<DiagnosticResult> {
+export async function testEndpoint(
+  endpoint: string,
+): Promise<DiagnosticResult> {
   const startTime = Date.now();
-  
+
   try {
     console.log(`🔍 Testing specific endpoint: ${endpoint}`);
-    
+
     const response = await fetch(endpoint, {
-      method: 'GET',
+      method: "GET",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
-      signal: AbortSignal.timeout(10000) // 10 second timeout
+      signal: AbortSignal.timeout(10000), // 10 second timeout
     });
 
     const responseTime = Date.now() - startTime;
-    
+
     let data;
     try {
       const responseText = await response.text();
@@ -103,7 +108,7 @@ export async function testEndpoint(endpoint: string): Promise<DiagnosticResult> 
         data = JSON.parse(responseText);
       }
     } catch (parseError) {
-      console.warn('Failed to parse response as JSON:', parseError);
+      console.warn("Failed to parse response as JSON:", parseError);
       data = null;
     }
 
@@ -113,20 +118,21 @@ export async function testEndpoint(endpoint: string): Promise<DiagnosticResult> 
       status: response.status,
       responseTime,
       data: response.ok ? data : null,
-      error: response.ok ? undefined : `HTTP ${response.status}: ${response.statusText}`
+      error: response.ok
+        ? undefined
+        : `HTTP ${response.status}: ${response.statusText}`,
     };
 
-    console.log(`${response.ok ? '✅' : '❌'} Result:`, result);
+    console.log(`${response.ok ? "✅" : "❌"} Result:`, result);
     return result;
-
   } catch (error: any) {
     const responseTime = Date.now() - startTime;
-    
+
     const result = {
       endpoint,
       success: false,
       responseTime,
-      error: error.message || 'Unknown error'
+      error: error.message || "Unknown error",
     };
 
     console.log(`❌ Error result:`, result);
@@ -138,26 +144,29 @@ export async function testEndpoint(endpoint: string): Promise<DiagnosticResult> 
  * Log comprehensive diagnostic information
  */
 export function logDiagnosticInfo() {
-  console.group('🔧 API Diagnostic Information');
-  
-  console.log('Current URL:', window.location.href);
-  console.log('Origin:', window.location.origin);
-  console.log('Protocol:', window.location.protocol);
-  console.log('Host:', window.location.host);
-  console.log('Hostname:', window.location.hostname);
-  console.log('Port:', window.location.port);
-  
-  console.log('User Agent:', navigator.userAgent);
-  console.log('Online Status:', navigator.onLine);
-  
+  console.group("🔧 API Diagnostic Information");
+
+  console.log("Current URL:", window.location.href);
+  console.log("Origin:", window.location.origin);
+  console.log("Protocol:", window.location.protocol);
+  console.log("Host:", window.location.host);
+  console.log("Hostname:", window.location.hostname);
+  console.log("Port:", window.location.port);
+
+  console.log("User Agent:", navigator.userAgent);
+  console.log("Online Status:", navigator.onLine);
+
   // Check if global API is available
-  console.log('Global API Available:', typeof (window as any).api === 'function');
-  
+  console.log(
+    "Global API Available:",
+    typeof (window as any).api === "function",
+  );
+
   // Check environment variables
-  console.log('Environment Variables:');
-  console.log('- NODE_ENV:', process.env.NODE_ENV);
-  console.log('- VITE_API_BASE_URL:', import.meta.env.VITE_API_BASE_URL);
-  
+  console.log("Environment Variables:");
+  console.log("- NODE_ENV:", process.env.NODE_ENV);
+  console.log("- VITE_API_BASE_URL:", import.meta.env.VITE_API_BASE_URL);
+
   console.groupEnd();
 }
 
@@ -165,32 +174,36 @@ export function logDiagnosticInfo() {
  * Run comprehensive diagnostics and log results
  */
 export async function runComprehensiveDiagnostics() {
-  console.log('🚀 Starting comprehensive API diagnostics...');
-  
+  console.log("🚀 Starting comprehensive API diagnostics...");
+
   logDiagnosticInfo();
-  
+
   const results = await runApiDiagnostics();
-  
-  console.group('📊 API Test Results');
-  results.forEach(result => {
-    const status = result.success ? '✅ PASS' : '❌ FAIL';
+
+  console.group("📊 API Test Results");
+  results.forEach((result) => {
+    const status = result.success ? "✅ PASS" : "❌ FAIL";
     console.log(`${status} ${result.endpoint}:`, result);
   });
   console.groupEnd();
-  
-  const successCount = results.filter(r => r.success).length;
+
+  const successCount = results.filter((r) => r.success).length;
   const totalCount = results.length;
-  
+
   console.log(`📈 Summary: ${successCount}/${totalCount} endpoints successful`);
-  
+
   if (successCount === 0) {
-    console.error('🚨 All API endpoints failed - this indicates a serious connectivity issue');
+    console.error(
+      "🚨 All API endpoints failed - this indicates a serious connectivity issue",
+    );
   } else if (successCount < totalCount) {
-    console.warn('⚠️ Some API endpoints failed - this indicates intermittent issues');
+    console.warn(
+      "⚠️ Some API endpoints failed - this indicates intermittent issues",
+    );
   } else {
-    console.log('🎉 All API endpoints working correctly');
+    console.log("🎉 All API endpoints working correctly");
   }
-  
+
   return results;
 }
 
@@ -199,5 +212,5 @@ export async function runComprehensiveDiagnostics() {
   runDiagnostics: runApiDiagnostics,
   testEndpoint,
   logInfo: logDiagnosticInfo,
-  runFull: runComprehensiveDiagnostics
+  runFull: runComprehensiveDiagnostics,
 };

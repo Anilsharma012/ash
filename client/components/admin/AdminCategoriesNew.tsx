@@ -44,9 +44,7 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import {
-  useSortable,
-} from "@dnd-kit/sortable";
+import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
 interface AdminCategoriesProps {
@@ -61,14 +59,14 @@ interface SortableCategoryRowProps {
 }
 
 // Sortable row component for drag-and-drop
-function SortableCategoryRow({ category, onEdit, onDelete, onToggleActive }: SortableCategoryRowProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-  } = useSortable({ id: category._id! });
+function SortableCategoryRow({
+  category,
+  onEdit,
+  onDelete,
+  onToggleActive,
+}: SortableCategoryRowProps) {
+  const { attributes, listeners, setNodeRef, transform, transition } =
+    useSortable({ id: category._id! });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -92,7 +90,7 @@ function SortableCategoryRow({ category, onEdit, onDelete, onToggleActive }: Sor
               alt={category.name}
               className="w-full h-full object-cover"
               onError={(e) => {
-                (e.target as HTMLImageElement).src = '/placeholder.svg';
+                (e.target as HTMLImageElement).src = "/placeholder.svg";
               }}
             />
           </div>
@@ -116,11 +114,7 @@ function SortableCategoryRow({ category, onEdit, onDelete, onToggleActive }: Sor
       </TableCell>
       <TableCell>
         <div className="flex space-x-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onEdit(category)}
-          >
+          <Button variant="outline" size="sm" onClick={() => onEdit(category)}>
             <Edit2 className="h-4 w-4" />
           </Button>
           <Button
@@ -138,7 +132,9 @@ function SortableCategoryRow({ category, onEdit, onDelete, onToggleActive }: Sor
 }
 
 export default function AdminCategoriesNew({ token }: AdminCategoriesProps) {
-  const [categories, setCategories] = useState<(Category & { subcategoryCount?: number })[]>([]);
+  const [categories, setCategories] = useState<
+    (Category & { subcategoryCount?: number })[]
+  >([]);
   const [loading, setLoading] = useState(true);
   const [showDialog, setShowDialog] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
@@ -161,7 +157,7 @@ export default function AdminCategoriesNew({ token }: AdminCategoriesProps) {
     useSensor(PointerSensor),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
-    })
+    }),
   );
 
   useEffect(() => {
@@ -176,7 +172,7 @@ export default function AdminCategoriesNew({ token }: AdminCategoriesProps) {
         limit: "10",
         ...(search && { search }),
       });
-      
+
       const response = await fetch(`/api/admin/categories?${params}`, {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -276,16 +272,20 @@ export default function AdminCategoriesNew({ token }: AdminCategoriesProps) {
 
     try {
       const isEditing = !!editingCategory;
-      const url = isEditing 
-        ? `/api/admin/categories/${editingCategory._id}` 
+      const url = isEditing
+        ? `/api/admin/categories/${editingCategory._id}`
         : "/api/admin/categories";
-      
+
       const method = isEditing ? "PUT" : "POST";
 
       // Optimistic update for editing
       if (isEditing) {
         const updatedCategory = { ...editingCategory, ...formData };
-        setCategories(prev => prev.map(c => c._id === editingCategory._id ? updatedCategory : c));
+        setCategories((prev) =>
+          prev.map((c) =>
+            c._id === editingCategory._id ? updatedCategory : c,
+          ),
+        );
       }
 
       const response = await fetch(url, {
@@ -302,7 +302,7 @@ export default function AdminCategoriesNew({ token }: AdminCategoriesProps) {
       if (data.success) {
         toast({
           title: "Success",
-          description: `Category ${isEditing ? 'updated' : 'created'} successfully`,
+          description: `Category ${isEditing ? "updated" : "created"} successfully`,
         });
         fetchCategories(); // Refresh to get accurate data
         resetForm();
@@ -310,37 +310,51 @@ export default function AdminCategoriesNew({ token }: AdminCategoriesProps) {
       } else {
         // Revert optimistic update on error
         if (isEditing) {
-          setCategories(prev => prev.map(c => c._id === editingCategory._id ? editingCategory : c));
+          setCategories((prev) =>
+            prev.map((c) =>
+              c._id === editingCategory._id ? editingCategory : c,
+            ),
+          );
         }
         toast({
           title: "Error",
-          description: data.error || `Failed to ${isEditing ? 'update' : 'create'} category`,
+          description:
+            data.error ||
+            `Failed to ${isEditing ? "update" : "create"} category`,
           variant: "destructive",
         });
       }
     } catch (error) {
       // Revert optimistic update on error
       if (editingCategory) {
-        setCategories(prev => prev.map(c => c._id === editingCategory._id ? editingCategory : c));
+        setCategories((prev) =>
+          prev.map((c) =>
+            c._id === editingCategory._id ? editingCategory : c,
+          ),
+        );
       }
       console.error("Error saving category:", error);
       toast({
         title: "Error",
-        description: `Failed to ${editingCategory ? 'update' : 'create'} category`,
+        description: `Failed to ${editingCategory ? "update" : "create"} category`,
         variant: "destructive",
       });
     }
   };
 
   const handleDelete = async (categoryId: string) => {
-    if (!confirm("Are you sure you want to delete this category? This action cannot be undone.")) {
+    if (
+      !confirm(
+        "Are you sure you want to delete this category? This action cannot be undone.",
+      )
+    ) {
       return;
     }
 
     try {
       // Optimistic update
-      const categoryToDelete = categories.find(c => c._id === categoryId);
-      setCategories(prev => prev.filter(c => c._id !== categoryId));
+      const categoryToDelete = categories.find((c) => c._id === categoryId);
+      setCategories((prev) => prev.filter((c) => c._id !== categoryId));
 
       const response = await fetch(`/api/admin/categories/${categoryId}`, {
         method: "DELETE",
@@ -360,7 +374,7 @@ export default function AdminCategoriesNew({ token }: AdminCategoriesProps) {
       } else {
         // Revert optimistic update on error
         if (categoryToDelete) {
-          setCategories(prev => [...prev, categoryToDelete]);
+          setCategories((prev) => [...prev, categoryToDelete]);
         }
         toast({
           title: "Error",
@@ -384,20 +398,27 @@ export default function AdminCategoriesNew({ token }: AdminCategoriesProps) {
     try {
       // Optimistic update
       const updatedCategory = { ...category, isActive: !category.isActive };
-      setCategories(prev => prev.map(c => c._id === category._id ? updatedCategory : c));
+      setCategories((prev) =>
+        prev.map((c) => (c._id === category._id ? updatedCategory : c)),
+      );
 
-      const response = await fetch(`/api/admin/categories/${category._id}/toggle`, {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${token}`,
+      const response = await fetch(
+        `/api/admin/categories/${category._id}/toggle`,
+        {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         },
-      });
+      );
 
       const data = await response.json();
 
       if (!data.success) {
         // Revert optimistic update on error
-        setCategories(prev => prev.map(c => c._id === category._id ? category : c));
+        setCategories((prev) =>
+          prev.map((c) => (c._id === category._id ? category : c)),
+        );
         toast({
           title: "Error",
           description: data.error || "Failed to update category",
@@ -406,7 +427,9 @@ export default function AdminCategoriesNew({ token }: AdminCategoriesProps) {
       }
     } catch (error) {
       // Revert optimistic update on error
-      setCategories(prev => prev.map(c => c._id === category._id ? category : c));
+      setCategories((prev) =>
+        prev.map((c) => (c._id === category._id ? category : c)),
+      );
       console.error("Error toggling category:", error);
       toast({
         title: "Error",
@@ -445,7 +468,7 @@ export default function AdminCategoriesNew({ token }: AdminCategoriesProps) {
       const newIndex = categories.findIndex((item) => item._id === over.id);
 
       const newCategories = arrayMove(categories, oldIndex, newIndex);
-      
+
       // Optimistic update
       setCategories(newCategories);
 
@@ -456,10 +479,10 @@ export default function AdminCategoriesNew({ token }: AdminCategoriesProps) {
       }));
 
       try {
-        const response = await fetch('/api/admin/categories/sort-order', {
-          method: 'PUT',
+        const response = await fetch("/api/admin/categories/sort-order", {
+          method: "PUT",
           headers: {
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({ updates }),
@@ -507,7 +530,9 @@ export default function AdminCategoriesNew({ token }: AdminCategoriesProps) {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Category Management</h1>
+        <h1 className="text-2xl font-bold text-gray-900">
+          Category Management
+        </h1>
         <Dialog open={showDialog} onOpenChange={setShowDialog}>
           <DialogTrigger asChild>
             <Button
@@ -533,16 +558,20 @@ export default function AdminCategoriesNew({ token }: AdminCategoriesProps) {
                   placeholder="Enter category name"
                   required
                 />
-                <p className="text-xs text-gray-500 mt-1">Slug will be auto-generated</p>
+                <p className="text-xs text-gray-500 mt-1">
+                  Slug will be auto-generated
+                </p>
               </div>
-              
+
               <div>
                 <label className="block text-sm font-medium mb-2">Icon *</label>
                 <div className="space-y-2">
                   <div className="flex space-x-2">
                     <Input
                       value={formData.iconUrl}
-                      onChange={(e) => handleInputChange("iconUrl", e.target.value)}
+                      onChange={(e) =>
+                        handleInputChange("iconUrl", e.target.value)
+                      }
                       placeholder="Enter icon URL or upload image"
                       required
                     />
@@ -571,7 +600,8 @@ export default function AdminCategoriesNew({ token }: AdminCategoriesProps) {
                         alt="Category icon preview"
                         className="w-full h-full object-cover"
                         onError={(e) => {
-                          (e.target as HTMLImageElement).src = '/placeholder.svg';
+                          (e.target as HTMLImageElement).src =
+                            "/placeholder.svg";
                         }}
                       />
                     </div>
@@ -580,23 +610,32 @@ export default function AdminCategoriesNew({ token }: AdminCategoriesProps) {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-2">Sort Order</label>
+                <label className="block text-sm font-medium mb-2">
+                  Sort Order
+                </label>
                 <Input
                   type="number"
                   min="1"
                   value={formData.sortOrder}
                   onChange={(e) =>
-                    handleInputChange("sortOrder", parseInt(e.target.value) || 1)
+                    handleInputChange(
+                      "sortOrder",
+                      parseInt(e.target.value) || 1,
+                    )
                   }
                   placeholder="1"
                 />
-                <p className="text-xs text-gray-500 mt-1">Lower numbers appear first</p>
+                <p className="text-xs text-gray-500 mt-1">
+                  Lower numbers appear first
+                </p>
               </div>
 
               <div className="flex items-center space-x-2">
                 <Switch
                   checked={formData.isActive}
-                  onCheckedChange={(checked) => handleInputChange("isActive", checked)}
+                  onCheckedChange={(checked) =>
+                    handleInputChange("isActive", checked)
+                  }
                 />
                 <label className="text-sm font-medium">Active</label>
               </div>
@@ -641,7 +680,7 @@ export default function AdminCategoriesNew({ token }: AdminCategoriesProps) {
           />
         </div>
         <div className="text-sm text-gray-500">
-          {total} categor{total !== 1 ? 'ies' : 'y'}
+          {total} categor{total !== 1 ? "ies" : "y"}
         </div>
       </div>
 
@@ -665,7 +704,7 @@ export default function AdminCategoriesNew({ token }: AdminCategoriesProps) {
               </TableRow>
             </TableHeader>
             <SortableContext
-              items={categories.map(c => c._id!)}
+              items={categories.map((c) => c._id!)}
               strategy={verticalListSortingStrategy}
             >
               <TableBody>
@@ -686,7 +725,9 @@ export default function AdminCategoriesNew({ token }: AdminCategoriesProps) {
         {categories.length === 0 && !loading && (
           <div className="text-center py-12">
             <ImageIcon className="mx-auto h-12 w-12 text-gray-400" />
-            <h3 className="mt-2 text-sm font-medium text-gray-900">No categories</h3>
+            <h3 className="mt-2 text-sm font-medium text-gray-900">
+              No categories
+            </h3>
             <p className="mt-1 text-sm text-gray-500">
               Get started by creating a new category.
             </p>
@@ -712,7 +753,9 @@ export default function AdminCategoriesNew({ token }: AdminCategoriesProps) {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+              onClick={() =>
+                setCurrentPage(Math.min(totalPages, currentPage + 1))
+              }
               disabled={currentPage === totalPages}
             >
               Next

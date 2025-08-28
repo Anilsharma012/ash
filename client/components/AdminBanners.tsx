@@ -68,7 +68,7 @@ export default function AdminBanners({ token }: AdminBannersProps) {
         limit: "10",
         ...(search && { search }),
       });
-      
+
       const response = await fetch(`/api/admin/banners?${params}`, {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -157,7 +157,11 @@ export default function AdminBanners({ token }: AdminBannersProps) {
   };
 
   const handleSubmit = async () => {
-    if (!formData.title.trim() || !formData.imageUrl.trim() || !formData.link.trim()) {
+    if (
+      !formData.title.trim() ||
+      !formData.imageUrl.trim() ||
+      !formData.link.trim()
+    ) {
       toast({
         title: "Error",
         description: "Please fill in all required fields",
@@ -168,16 +172,18 @@ export default function AdminBanners({ token }: AdminBannersProps) {
 
     try {
       const isEditing = !!editingBanner;
-      const url = isEditing 
-        ? `/api/admin/banners/${editingBanner._id}` 
+      const url = isEditing
+        ? `/api/admin/banners/${editingBanner._id}`
         : "/api/admin/banners";
-      
+
       const method = isEditing ? "PUT" : "POST";
 
       // Optimistic update for editing
       if (isEditing) {
         const updatedBanner = { ...editingBanner, ...formData };
-        setBanners(prev => prev.map(b => b._id === editingBanner._id ? updatedBanner : b));
+        setBanners((prev) =>
+          prev.map((b) => (b._id === editingBanner._id ? updatedBanner : b)),
+        );
       }
 
       const response = await fetch(url, {
@@ -194,7 +200,7 @@ export default function AdminBanners({ token }: AdminBannersProps) {
       if (data.success) {
         toast({
           title: "Success",
-          description: `Banner ${isEditing ? 'updated' : 'created'} successfully`,
+          description: `Banner ${isEditing ? "updated" : "created"} successfully`,
         });
         fetchBanners(); // Refresh to get accurate data
         resetForm();
@@ -202,23 +208,28 @@ export default function AdminBanners({ token }: AdminBannersProps) {
       } else {
         // Revert optimistic update on error
         if (isEditing) {
-          setBanners(prev => prev.map(b => b._id === editingBanner._id ? editingBanner : b));
+          setBanners((prev) =>
+            prev.map((b) => (b._id === editingBanner._id ? editingBanner : b)),
+          );
         }
         toast({
           title: "Error",
-          description: data.error || `Failed to ${isEditing ? 'update' : 'create'} banner`,
+          description:
+            data.error || `Failed to ${isEditing ? "update" : "create"} banner`,
           variant: "destructive",
         });
       }
     } catch (error) {
       // Revert optimistic update on error
       if (editingBanner) {
-        setBanners(prev => prev.map(b => b._id === editingBanner._id ? editingBanner : b));
+        setBanners((prev) =>
+          prev.map((b) => (b._id === editingBanner._id ? editingBanner : b)),
+        );
       }
       console.error("Error saving banner:", error);
       toast({
         title: "Error",
-        description: `Failed to ${editingBanner ? 'update' : 'create'} banner`,
+        description: `Failed to ${editingBanner ? "update" : "create"} banner`,
         variant: "destructive",
       });
     }
@@ -231,8 +242,8 @@ export default function AdminBanners({ token }: AdminBannersProps) {
 
     try {
       // Optimistic update
-      const bannerToDelete = banners.find(b => b._id === bannerId);
-      setBanners(prev => prev.filter(b => b._id !== bannerId));
+      const bannerToDelete = banners.find((b) => b._id === bannerId);
+      setBanners((prev) => prev.filter((b) => b._id !== bannerId));
 
       const response = await fetch(`/api/admin/banners/${bannerId}`, {
         method: "DELETE",
@@ -252,7 +263,7 @@ export default function AdminBanners({ token }: AdminBannersProps) {
       } else {
         // Revert optimistic update on error
         if (bannerToDelete) {
-          setBanners(prev => [...prev, bannerToDelete]);
+          setBanners((prev) => [...prev, bannerToDelete]);
         }
         toast({
           title: "Error",
@@ -276,7 +287,9 @@ export default function AdminBanners({ token }: AdminBannersProps) {
     try {
       // Optimistic update
       const updatedBanner = { ...banner, isActive: !banner.isActive };
-      setBanners(prev => prev.map(b => b._id === banner._id ? updatedBanner : b));
+      setBanners((prev) =>
+        prev.map((b) => (b._id === banner._id ? updatedBanner : b)),
+      );
 
       const response = await fetch(`/api/admin/banners/${banner._id}`, {
         method: "PUT",
@@ -292,11 +305,13 @@ export default function AdminBanners({ token }: AdminBannersProps) {
       if (data.success) {
         toast({
           title: "Success",
-          description: `Banner ${!banner.isActive ? 'activated' : 'deactivated'}`,
+          description: `Banner ${!banner.isActive ? "activated" : "deactivated"}`,
         });
       } else {
         // Revert optimistic update on error
-        setBanners(prev => prev.map(b => b._id === banner._id ? banner : b));
+        setBanners((prev) =>
+          prev.map((b) => (b._id === banner._id ? banner : b)),
+        );
         toast({
           title: "Error",
           description: data.error || "Failed to update banner",
@@ -305,7 +320,9 @@ export default function AdminBanners({ token }: AdminBannersProps) {
       }
     } catch (error) {
       // Revert optimistic update on error
-      setBanners(prev => prev.map(b => b._id === banner._id ? banner : b));
+      setBanners((prev) =>
+        prev.map((b) => (b._id === banner._id ? banner : b)),
+      );
       console.error("Error toggling banner:", error);
       toast({
         title: "Error",
@@ -371,7 +388,9 @@ export default function AdminBanners({ token }: AdminBannersProps) {
             </DialogHeader>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-2">Title *</label>
+                <label className="block text-sm font-medium mb-2">
+                  Title *
+                </label>
                 <Input
                   value={formData.title}
                   onChange={(e) => handleInputChange("title", e.target.value)}
@@ -379,14 +398,18 @@ export default function AdminBanners({ token }: AdminBannersProps) {
                   required
                 />
               </div>
-              
+
               <div>
-                <label className="block text-sm font-medium mb-2">Image *</label>
+                <label className="block text-sm font-medium mb-2">
+                  Image *
+                </label>
                 <div className="space-y-2">
                   <div className="flex space-x-2">
                     <Input
                       value={formData.imageUrl}
-                      onChange={(e) => handleInputChange("imageUrl", e.target.value)}
+                      onChange={(e) =>
+                        handleInputChange("imageUrl", e.target.value)
+                      }
                       placeholder="Enter image URL or upload image"
                       required
                     />
@@ -415,7 +438,8 @@ export default function AdminBanners({ token }: AdminBannersProps) {
                         alt="Banner preview"
                         className="w-full h-full object-cover"
                         onError={(e) => {
-                          (e.target as HTMLImageElement).src = '/placeholder.svg';
+                          (e.target as HTMLImageElement).src =
+                            "/placeholder.svg";
                         }}
                       />
                     </div>
@@ -424,7 +448,9 @@ export default function AdminBanners({ token }: AdminBannersProps) {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-2">Link URL *</label>
+                <label className="block text-sm font-medium mb-2">
+                  Link URL *
+                </label>
                 <Input
                   value={formData.link}
                   onChange={(e) => handleInputChange("link", e.target.value)}
@@ -434,23 +460,32 @@ export default function AdminBanners({ token }: AdminBannersProps) {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-2">Sort Order</label>
+                <label className="block text-sm font-medium mb-2">
+                  Sort Order
+                </label>
                 <Input
                   type="number"
                   min="1"
                   value={formData.sortOrder}
                   onChange={(e) =>
-                    handleInputChange("sortOrder", parseInt(e.target.value) || 1)
+                    handleInputChange(
+                      "sortOrder",
+                      parseInt(e.target.value) || 1,
+                    )
                   }
                   placeholder="1"
                 />
-                <p className="text-xs text-gray-500 mt-1">Lower numbers appear first</p>
+                <p className="text-xs text-gray-500 mt-1">
+                  Lower numbers appear first
+                </p>
               </div>
 
               <div className="flex items-center space-x-2">
                 <Switch
                   checked={formData.isActive}
-                  onCheckedChange={(checked) => handleInputChange("isActive", checked)}
+                  onCheckedChange={(checked) =>
+                    handleInputChange("isActive", checked)
+                  }
                 />
                 <label className="text-sm font-medium">Active</label>
               </div>
@@ -495,7 +530,7 @@ export default function AdminBanners({ token }: AdminBannersProps) {
           />
         </div>
         <div className="text-sm text-gray-500">
-          {total} banner{total !== 1 ? 's' : ''}
+          {total} banner{total !== 1 ? "s" : ""}
         </div>
       </div>
 
@@ -527,7 +562,7 @@ export default function AdminBanners({ token }: AdminBannersProps) {
                       alt={banner.title}
                       className="w-full h-full object-cover"
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src = '/placeholder.svg';
+                        (e.target as HTMLImageElement).src = "/placeholder.svg";
                       }}
                     />
                   </div>
@@ -583,7 +618,9 @@ export default function AdminBanners({ token }: AdminBannersProps) {
               No Banners Found
             </h3>
             <p className="text-gray-600 mb-4">
-              {search ? "No banners match your search" : "Create your first banner to get started"}
+              {search
+                ? "No banners match your search"
+                : "Create your first banner to get started"}
             </p>
             <Button
               onClick={() => {
@@ -606,7 +643,7 @@ export default function AdminBanners({ token }: AdminBannersProps) {
           </div>
           <div className="flex space-x-2">
             <Button
-              onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
               variant="outline"
               size="sm"
@@ -614,7 +651,9 @@ export default function AdminBanners({ token }: AdminBannersProps) {
               Previous
             </Button>
             <Button
-              onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+              onClick={() =>
+                setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+              }
               disabled={currentPage === totalPages}
               variant="outline"
               size="sm"

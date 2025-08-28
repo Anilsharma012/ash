@@ -1,15 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import { Button } from './ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { Badge } from './ui/badge';
-import { 
-  CheckCircle, 
-  XCircle, 
-  Clock, 
-  RefreshCw, 
+import React, { useState, useEffect } from "react";
+import { Button } from "./ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
+import { Badge } from "./ui/badge";
+import {
+  CheckCircle,
+  XCircle,
+  Clock,
+  RefreshCw,
   AlertTriangle,
-  Info
-} from 'lucide-react';
+  Info,
+} from "lucide-react";
 
 interface DiagnosticResult {
   endpoint: string;
@@ -26,30 +26,30 @@ export default function ApiDiagnostic() {
   const [lastRun, setLastRun] = useState<Date | null>(null);
 
   const endpoints = [
-    { path: '/api/ping', name: 'Health Check' },
-    { path: '/api/plans', name: 'Plans/Packages' },
-    { path: '/api/banners?active=true', name: 'Banners' },
-    { path: '/api/categories', name: 'Categories' },
+    { path: "/api/ping", name: "Health Check" },
+    { path: "/api/plans", name: "Plans/Packages" },
+    { path: "/api/banners?active=true", name: "Banners" },
+    { path: "/api/categories", name: "Categories" },
   ];
 
   const runDiagnostics = async () => {
     setIsRunning(true);
     setResults([]);
-    
+
     const newResults: DiagnosticResult[] = [];
 
     for (const endpoint of endpoints) {
       const startTime = Date.now();
-      
+
       try {
         console.log(`🔍 Testing: ${endpoint.path}`);
-        
+
         const response = await fetch(endpoint.path, {
-          method: 'GET',
+          method: "GET",
           headers: {
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
-          signal: AbortSignal.timeout(8000) // 8 second timeout
+          signal: AbortSignal.timeout(8000), // 8 second timeout
         });
 
         const responseTime = Date.now() - startTime;
@@ -67,20 +67,21 @@ export default function ApiDiagnostic() {
           status: response.status,
           responseTime,
           data: response.ok ? data : null,
-          error: response.ok ? undefined : `HTTP ${response.status}: ${response.statusText}`
+          error: response.ok
+            ? undefined
+            : `HTTP ${response.status}: ${response.statusText}`,
         };
 
         newResults.push(result);
         setResults([...newResults]); // Update UI incrementally
-
       } catch (error: any) {
         const responseTime = Date.now() - startTime;
-        
+
         const result = {
           endpoint: endpoint.path,
           success: false,
           responseTime,
-          error: error.message || 'Network error'
+          error: error.message || "Network error",
         };
 
         newResults.push(result);
@@ -107,18 +108,22 @@ export default function ApiDiagnostic() {
 
   const getStatusBadge = (result: DiagnosticResult) => {
     if (result.success) {
-      return <Badge variant="secondary" className="bg-green-100 text-green-800">Success</Badge>;
+      return (
+        <Badge variant="secondary" className="bg-green-100 text-green-800">
+          Success
+        </Badge>
+      );
     } else {
       return <Badge variant="destructive">Failed</Badge>;
     }
   };
 
   const getEndpointName = (path: string) => {
-    const endpoint = endpoints.find(e => e.path === path);
+    const endpoint = endpoints.find((e) => e.path === path);
     return endpoint?.name || path;
   };
 
-  const successCount = results.filter(r => r.success).length;
+  const successCount = results.filter((r) => r.success).length;
   const totalCount = results.length;
 
   return (
@@ -129,8 +134,8 @@ export default function ApiDiagnostic() {
             <Info className="h-5 w-5" />
             API Diagnostics
           </CardTitle>
-          <Button 
-            onClick={runDiagnostics} 
+          <Button
+            onClick={runDiagnostics}
             disabled={isRunning}
             variant="outline"
             size="sm"
@@ -154,7 +159,7 @@ export default function ApiDiagnostic() {
           </p>
         )}
       </CardHeader>
-      
+
       <CardContent>
         {/* Summary */}
         {results.length > 0 && (
@@ -171,21 +176,23 @@ export default function ApiDiagnostic() {
                 {successCount}/{totalCount} endpoints working
               </span>
             </div>
-            
+
             {successCount === 0 && (
               <p className="text-red-600 text-sm">
-                🚨 All API endpoints failed. This indicates a serious connectivity issue.
-                Check your internet connection or server status.
+                🚨 All API endpoints failed. This indicates a serious
+                connectivity issue. Check your internet connection or server
+                status.
               </p>
             )}
-            
+
             {successCount > 0 && successCount < totalCount && (
               <p className="text-yellow-600 text-sm">
-                ⚠️ Some endpoints are failing. This may indicate intermittent issues.
-                Try refreshing the page or check the failing endpoints below.
+                ⚠️ Some endpoints are failing. This may indicate intermittent
+                issues. Try refreshing the page or check the failing endpoints
+                below.
               </p>
             )}
-            
+
             {successCount === totalCount && (
               <p className="text-green-600 text-sm">
                 ✅ All API endpoints are working correctly.
@@ -197,8 +204,8 @@ export default function ApiDiagnostic() {
         {/* Results */}
         <div className="space-y-3">
           {endpoints.map((endpoint, index) => {
-            const result = results.find(r => r.endpoint === endpoint.path);
-            
+            const result = results.find((r) => r.endpoint === endpoint.path);
+
             return (
               <div key={endpoint.path} className="border rounded-lg p-4">
                 <div className="flex items-center justify-between mb-2">
@@ -215,10 +222,10 @@ export default function ApiDiagnostic() {
                       {endpoint.path}
                     </code>
                   </div>
-                  
+
                   {result && getStatusBadge(result)}
                 </div>
-                
+
                 {result && (
                   <div className="ml-8 text-sm text-gray-600">
                     {result.success ? (
@@ -227,9 +234,10 @@ export default function ApiDiagnostic() {
                         <span>Response time: {result.responseTime}ms</span>
                         {result.data && (
                           <span>
-                            Data: {Array.isArray(result.data?.data) 
-                              ? `${result.data.data.length} items` 
-                              : 'Available'}
+                            Data:{" "}
+                            {Array.isArray(result.data?.data)
+                              ? `${result.data.data.length} items`
+                              : "Available"}
                           </span>
                         )}
                       </div>
@@ -237,17 +245,17 @@ export default function ApiDiagnostic() {
                       <div className="text-red-600">
                         Error: {result.error}
                         {result.responseTime && (
-                          <span className="ml-2">({result.responseTime}ms)</span>
+                          <span className="ml-2">
+                            ({result.responseTime}ms)
+                          </span>
                         )}
                       </div>
                     )}
                   </div>
                 )}
-                
+
                 {isRunning && !result && index === results.length && (
-                  <div className="ml-8 text-sm text-gray-500">
-                    Testing...
-                  </div>
+                  <div className="ml-8 text-sm text-gray-500">Testing...</div>
                 )}
               </div>
             );
@@ -260,17 +268,24 @@ export default function ApiDiagnostic() {
           <div className="text-xs text-gray-600 space-y-1">
             <div>Current URL: {window.location.href}</div>
             <div>Origin: {window.location.origin}</div>
-            <div>Online: {navigator.onLine ? 'Yes' : 'No'}</div>
-            <div>Global API: {typeof (window as any).api === 'function' ? 'Available' : 'Not Available'}</div>
+            <div>Online: {navigator.onLine ? "Yes" : "No"}</div>
+            <div>
+              Global API:{" "}
+              {typeof (window as any).api === "function"
+                ? "Available"
+                : "Not Available"}
+            </div>
           </div>
         </div>
 
         {/* Help Text */}
         <div className="mt-4 text-sm text-gray-600">
           <p>
-            💡 <strong>Tip:</strong> If you're seeing "Failed to fetch" errors in your components,
-            run this test to identify which endpoints are failing. You can also open browser 
-            DevTools and use <code>window.apiDiagnostics.runFull()</code> for more detailed debugging.
+            💡 <strong>Tip:</strong> If you're seeing "Failed to fetch" errors
+            in your components, run this test to identify which endpoints are
+            failing. You can also open browser DevTools and use{" "}
+            <code>window.apiDiagnostics.runFull()</code> for more detailed
+            debugging.
           </p>
         </div>
       </CardContent>

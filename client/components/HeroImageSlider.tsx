@@ -49,8 +49,8 @@ const HeroImageSlider: React.FC = () => {
 
         if (data.success && data.data && Array.isArray(data.data)) {
           // Sort by sortOrder (ascending) as per requirements
-          const sortedBanners = data.data.sort((a: BannerAd, b: BannerAd) =>
-            a.sortOrder - b.sortOrder
+          const sortedBanners = data.data.sort(
+            (a: BannerAd, b: BannerAd) => a.sortOrder - b.sortOrder,
           );
 
           setBanners(sortedBanners);
@@ -64,21 +64,27 @@ const HeroImageSlider: React.FC = () => {
           message: error.message,
           name: error.name,
           type: error.constructor.name,
-          toString: error.toString()
+          toString: error.toString(),
         });
 
         // Provide user-friendly error message - but don't show to user if just no banners
         let errorMessage = "";
 
-        if (error.name === 'AbortError') {
+        if (error.name === "AbortError") {
           errorMessage = "Banner loading timed out";
-        } else if (error.message.includes('fetch') || error.message.includes('Network')) {
+        } else if (
+          error.message.includes("fetch") ||
+          error.message.includes("Network")
+        ) {
           errorMessage = "Network connection issue";
-        } else if (error.message.includes('HTTP')) {
+        } else if (error.message.includes("HTTP")) {
           errorMessage = "Server error loading banners";
         } else {
           // For other errors, just log them but don't show to user
-          console.warn("⚠️ Banner fetch error (hidden from user):", error.toString());
+          console.warn(
+            "⚠️ Banner fetch error (hidden from user):",
+            error.toString(),
+          );
         }
 
         // Only set error if it's a serious issue, not just missing banners
@@ -137,8 +143,8 @@ const HeroImageSlider: React.FC = () => {
     if (banner.link) {
       console.log("🖱️ Banner clicked:", banner.link);
       // Check if it's an external link
-      if (banner.link.startsWith('http')) {
-        window.open(banner.link, '_blank', 'noopener,noreferrer');
+      if (banner.link.startsWith("http")) {
+        window.open(banner.link, "_blank", "noopener,noreferrer");
       } else {
         window.location.href = banner.link;
       }
@@ -198,7 +204,10 @@ const HeroImageSlider: React.FC = () => {
                   loading={index === 0 ? "eager" : "lazy"} // Load first image immediately, others lazily
                   onError={(e) => {
                     // Fallback if image fails to load
-                    console.warn("⚠️ Failed to load banner image:", banner.imageUrl);
+                    console.warn(
+                      "⚠️ Failed to load banner image:",
+                      banner.imageUrl,
+                    );
                     (e.target as HTMLImageElement).src =
                       "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1200&h=500&fit=crop&q=80";
                   }}

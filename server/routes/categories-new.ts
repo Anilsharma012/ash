@@ -10,10 +10,10 @@ const upload = multer({
   storage,
   limits: { fileSize: 1 * 1024 * 1024 }, // 1MB limit for icons
   fileFilter: (req, file, cb) => {
-    if (file.mimetype.startsWith('image/')) {
+    if (file.mimetype.startsWith("image/")) {
       cb(null, true);
     } else {
-      cb(new Error('Only image files are allowed'));
+      cb(new Error("Only image files are allowed"));
     }
   },
 });
@@ -22,14 +22,18 @@ const upload = multer({
 function generateSlug(name: string): string {
   return name
     .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, '') // Remove special characters
-    .replace(/\s+/g, '-') // Replace spaces with hyphens
-    .replace(/-+/g, '-') // Remove multiple hyphens
+    .replace(/[^a-z0-9\s-]/g, "") // Remove special characters
+    .replace(/\s+/g, "-") // Replace spaces with hyphens
+    .replace(/-+/g, "-") // Remove multiple hyphens
     .trim();
 }
 
 // Helper function to ensure unique slug
-async function ensureUniqueSlug(db: any, name: string, excludeId?: string): Promise<string> {
+async function ensureUniqueSlug(
+  db: any,
+  name: string,
+  excludeId?: string,
+): Promise<string> {
   let baseSlug = generateSlug(name);
   let slug = baseSlug;
   let counter = 1;
@@ -58,7 +62,7 @@ export const getCategories: RequestHandler = async (req, res) => {
 
     // Build filter
     const filter: any = {};
-    if (active === 'true') {
+    if (active === "true") {
       filter.isActive = true;
     }
 
@@ -72,14 +76,14 @@ export const getCategories: RequestHandler = async (req, res) => {
     let result = categories;
 
     // Include subcategories if requested
-    if (withSub === 'true') {
+    if (withSub === "true") {
       result = await Promise.all(
         categories.map(async (category: any) => {
           const subcategories = await db
             .collection("subcategories")
-            .find({ 
+            .find({
               categoryId: category._id.toString(),
-              ...(active === 'true' ? { isActive: true } : {})
+              ...(active === "true" ? { isActive: true } : {}),
             })
             .sort({ sortOrder: 1, createdAt: 1 })
             .toArray();
@@ -88,14 +92,14 @@ export const getCategories: RequestHandler = async (req, res) => {
             ...category,
             subcategories,
           };
-        })
+        }),
       );
     }
 
     // Add ETag for caching
     const etag = `"${Date.now()}"`;
-    res.set('ETag', etag);
-    res.set('Cache-Control', 'public, max-age=300'); // 5 minutes
+    res.set("ETag", etag);
+    res.set("Cache-Control", "public, max-age=300"); // 5 minutes
 
     const response: ApiResponse<any[]> = {
       success: true,
@@ -103,7 +107,7 @@ export const getCategories: RequestHandler = async (req, res) => {
       meta: {
         updatedAt: new Date().toISOString(),
         etag,
-      }
+      },
     };
 
     res.json(response);
@@ -239,7 +243,7 @@ export const getAllCategories: RequestHandler = async (req, res) => {
           ...category,
           subcategoryCount,
         };
-      })
+      }),
     );
 
     const response: ApiResponse<{
@@ -280,7 +284,7 @@ export const createCategory: RequestHandler = async (req, res) => {
     const { name, iconUrl, sortOrder, isActive = true } = req.body;
 
     // Validate required fields
-    if (!name || !iconUrl || typeof sortOrder !== 'number') {
+    if (!name || !iconUrl || typeof sortOrder !== "number") {
       return res.status(400).json({
         success: false,
         error: "Missing required fields: name, iconUrl, sortOrder",
@@ -304,9 +308,12 @@ export const createCategory: RequestHandler = async (req, res) => {
 
     const response: ApiResponse<{ _id: string; category: Category }> = {
       success: true,
-      data: { 
+      data: {
         _id: result.insertedId.toString(),
-        category: { ...categoryData, _id: result.insertedId.toString() } as Category
+        category: {
+          ...categoryData,
+          _id: result.insertedId.toString(),
+        } as Category,
       },
     };
 
@@ -459,17 +466,15 @@ export const toggleCategoryActive: RequestHandler = async (req, res) => {
     }
 
     // Toggle active status
-    const result = await db
-      .collection("categories")
-      .updateOne(
-        { _id: new ObjectId(id) },
-        { 
-          $set: { 
-            isActive: !category.isActive,
-            updatedAt: new Date(),
-          }
-        }
-      );
+    const result = await db.collection("categories").updateOne(
+      { _id: new ObjectId(id) },
+      {
+        $set: {
+          isActive: !category.isActive,
+          updatedAt: new Date(),
+        },
+      },
+    );
 
     const updatedCategory = await db
       .collection("categories")
@@ -507,13 +512,13 @@ export const updateCategorySortOrder: RequestHandler = async (req, res) => {
     const bulkOps = updates.map((update: any) => ({
       updateOne: {
         filter: { _id: new ObjectId(update.id) },
-        update: { 
-          $set: { 
+        update: {
+          $set: {
             sortOrder: update.sortOrder,
             updatedAt: new Date(),
-          }
-        }
-      }
+          },
+        },
+      },
     }));
 
     await db.collection("categories").bulkWrite(bulkOps);
@@ -534,7 +539,7 @@ export const updateCategorySortOrder: RequestHandler = async (req, res) => {
 };
 
 // Icon upload handlers
-export const uploadCategoryIcon = upload.single('icon');
+export const uploadCategoryIcon = upload.single("icon");
 
 export const handleIconUpload: RequestHandler = async (req, res) => {
   try {
@@ -549,7 +554,7 @@ export const handleIconUpload: RequestHandler = async (req, res) => {
     // For now, simulate with a placeholder URL
     const timestamp = Date.now();
     const random = Math.random().toString(36).substr(2, 9);
-    const extension = req.file.originalname.split('.').pop();
+    const extension = req.file.originalname.split(".").pop();
     const iconUrl = `/uploads/category-icons/${timestamp}-${random}.${extension}`;
 
     const response: ApiResponse<{ iconUrl: string }> = {

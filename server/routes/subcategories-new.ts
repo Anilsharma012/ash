@@ -10,10 +10,10 @@ const upload = multer({
   storage,
   limits: { fileSize: 1 * 1024 * 1024 }, // 1MB limit for icons
   fileFilter: (req, file, cb) => {
-    if (file.mimetype.startsWith('image/')) {
+    if (file.mimetype.startsWith("image/")) {
       cb(null, true);
     } else {
-      cb(new Error('Only image files are allowed'));
+      cb(new Error("Only image files are allowed"));
     }
   },
 });
@@ -22,14 +22,19 @@ const upload = multer({
 function generateSlug(name: string): string {
   return name
     .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, '') // Remove special characters
-    .replace(/\s+/g, '-') // Replace spaces with hyphens
-    .replace(/-+/g, '-') // Remove multiple hyphens
+    .replace(/[^a-z0-9\s-]/g, "") // Remove special characters
+    .replace(/\s+/g, "-") // Replace spaces with hyphens
+    .replace(/-+/g, "-") // Remove multiple hyphens
     .trim();
 }
 
 // Helper function to ensure unique slug within category
-async function ensureUniqueSlugInCategory(db: any, name: string, categoryId: string, excludeId?: string): Promise<string> {
+async function ensureUniqueSlugInCategory(
+  db: any,
+  name: string,
+  categoryId: string,
+  excludeId?: string,
+): Promise<string> {
   let baseSlug = generateSlug(name);
   let slug = baseSlug;
   let counter = 1;
@@ -92,9 +97,11 @@ export const getAllSubcategories: RequestHandler = async (req, res) => {
 
         return {
           ...subcategory,
-          category: category ? { _id: category._id, name: category.name, slug: category.slug } : null,
+          category: category
+            ? { _id: category._id, name: category.name, slug: category.slug }
+            : null,
         };
-      })
+      }),
     );
 
     const response: ApiResponse<{
@@ -135,7 +142,7 @@ export const createSubcategory: RequestHandler = async (req, res) => {
     const { categoryId, name, iconUrl, sortOrder, isActive = true } = req.body;
 
     // Validate required fields
-    if (!categoryId || !name || !iconUrl || typeof sortOrder !== 'number') {
+    if (!categoryId || !name || !iconUrl || typeof sortOrder !== "number") {
       return res.status(400).json({
         success: false,
         error: "Missing required fields: categoryId, name, iconUrl, sortOrder",
@@ -168,13 +175,18 @@ export const createSubcategory: RequestHandler = async (req, res) => {
       updatedAt: new Date(),
     };
 
-    const result = await db.collection("subcategories").insertOne(subcategoryData);
+    const result = await db
+      .collection("subcategories")
+      .insertOne(subcategoryData);
 
     const response: ApiResponse<{ _id: string; subcategory: Subcategory }> = {
       success: true,
-      data: { 
+      data: {
         _id: result.insertedId.toString(),
-        subcategory: { ...subcategoryData, _id: result.insertedId.toString() } as Subcategory
+        subcategory: {
+          ...subcategoryData,
+          _id: result.insertedId.toString(),
+        } as Subcategory,
       },
     };
 
@@ -220,7 +232,10 @@ export const updateSubcategory: RequestHandler = async (req, res) => {
     };
 
     // Validate category if changing
-    if (categoryId !== undefined && categoryId !== currentSubcategory.categoryId) {
+    if (
+      categoryId !== undefined &&
+      categoryId !== currentSubcategory.categoryId
+    ) {
       const category = await db
         .collection("categories")
         .findOne({ _id: new ObjectId(categoryId) });
@@ -238,7 +253,12 @@ export const updateSubcategory: RequestHandler = async (req, res) => {
       updateData.name = name.trim();
       // Regenerate slug if name changed or category changed
       const targetCategoryId = categoryId || currentSubcategory.categoryId;
-      updateData.slug = await ensureUniqueSlugInCategory(db, name, targetCategoryId, id);
+      updateData.slug = await ensureUniqueSlugInCategory(
+        db,
+        name,
+        targetCategoryId,
+        id,
+      );
     }
     if (iconUrl !== undefined) updateData.iconUrl = iconUrl.trim();
     if (sortOrder !== undefined) updateData.sortOrder = sortOrder;
@@ -293,7 +313,7 @@ export const deleteSubcategory: RequestHandler = async (req, res) => {
     // For example, check if any properties use this subcategory
     const linkedItems = await db
       .collection("properties")
-      .countDocuments({ subCategory: { $regex: new RegExp(id, 'i') } });
+      .countDocuments({ subCategory: { $regex: new RegExp(id, "i") } });
 
     if (linkedItems > 0) {
       return res.status(400).json({
@@ -354,17 +374,15 @@ export const toggleSubcategoryActive: RequestHandler = async (req, res) => {
     }
 
     // Toggle active status
-    const result = await db
-      .collection("subcategories")
-      .updateOne(
-        { _id: new ObjectId(id) },
-        { 
-          $set: { 
-            isActive: !subcategory.isActive,
-            updatedAt: new Date(),
-          }
-        }
-      );
+    const result = await db.collection("subcategories").updateOne(
+      { _id: new ObjectId(id) },
+      {
+        $set: {
+          isActive: !subcategory.isActive,
+          updatedAt: new Date(),
+        },
+      },
+    );
 
     const updatedSubcategory = await db
       .collection("subcategories")
@@ -402,13 +420,13 @@ export const updateSubcategorySortOrder: RequestHandler = async (req, res) => {
     const bulkOps = updates.map((update: any) => ({
       updateOne: {
         filter: { _id: new ObjectId(update.id) },
-        update: { 
-          $set: { 
+        update: {
+          $set: {
             sortOrder: update.sortOrder,
             updatedAt: new Date(),
-          }
-        }
-      }
+          },
+        },
+      },
     }));
 
     await db.collection("subcategories").bulkWrite(bulkOps);
@@ -429,7 +447,7 @@ export const updateSubcategorySortOrder: RequestHandler = async (req, res) => {
 };
 
 // Icon upload handlers
-export const uploadSubcategoryIcon = upload.single('icon');
+export const uploadSubcategoryIcon = upload.single("icon");
 
 export const handleSubcategoryIconUpload: RequestHandler = async (req, res) => {
   try {
@@ -444,7 +462,7 @@ export const handleSubcategoryIconUpload: RequestHandler = async (req, res) => {
     // For now, simulate with a placeholder URL
     const timestamp = Date.now();
     const random = Math.random().toString(36).substr(2, 9);
-    const extension = req.file.originalname.split('.').pop();
+    const extension = req.file.originalname.split(".").pop();
     const iconUrl = `/uploads/subcategory-icons/${timestamp}-${random}.${extension}`;
 
     const response: ApiResponse<{ iconUrl: string }> = {

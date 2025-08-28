@@ -487,10 +487,12 @@ export function createServer() {
 
         // In development, allow any localhost, fly.dev, or builder.codes origin
         if (process.env.NODE_ENV !== "production") {
-          if (origin?.includes("localhost") ||
-              origin?.includes(".fly.dev") ||
-              origin?.includes(".builder.codes") ||
-              origin?.includes("projects.builder.codes")) {
+          if (
+            origin?.includes("localhost") ||
+            origin?.includes(".fly.dev") ||
+            origin?.includes(".builder.codes") ||
+            origin?.includes("projects.builder.codes")
+          ) {
             console.log("✅ CORS allowed for development origin:", origin);
             return callback(null, true);
           }
@@ -695,51 +697,54 @@ export function createServer() {
   // PUBLIC Category routes
   app.get("/api/categories", getCategories); // ?active=true&withSub=true
   app.get("/api/categories/:slug", getCategoryBySlug);
-  app.get("/api/categories/:categorySlug/subcategories", getSubcategoriesByCategory);
+  app.get(
+    "/api/categories/:categorySlug/subcategories",
+    getSubcategoriesByCategory,
+  );
 
   // ADMIN Category routes
   app.get(
     "/api/admin/categories",
     authenticateToken,
     requireAdmin,
-    getAllCategories
+    getAllCategories,
   );
   app.post(
     "/api/admin/categories",
     authenticateToken,
     requireAdmin,
-    createCategory
+    createCategory,
   );
   app.put(
     "/api/admin/categories/:id",
     authenticateToken,
     requireAdmin,
-    updateCategory
+    updateCategory,
   );
   app.delete(
     "/api/admin/categories/:id",
     authenticateToken,
     requireAdmin,
-    deleteCategory
+    deleteCategory,
   );
   app.put(
     "/api/admin/categories/:id/toggle",
     authenticateToken,
     requireAdmin,
-    toggleCategoryActive
+    toggleCategoryActive,
   );
   app.put(
     "/api/admin/categories/sort-order",
     authenticateToken,
     requireAdmin,
-    updateCategorySortOrder
+    updateCategorySortOrder,
   );
   app.post(
     "/api/admin/categories/upload-icon",
     authenticateToken,
     requireAdmin,
     uploadCategoryIcon,
-    handleIconUpload
+    handleIconUpload,
   );
 
   // ADMIN Subcategory routes
@@ -747,50 +752,50 @@ export function createServer() {
     "/api/admin/subcategories",
     authenticateToken,
     requireAdmin,
-    getAllSubcategories
+    getAllSubcategories,
   );
   app.get(
     "/api/admin/subcategories/by-category/:categoryId",
     authenticateToken,
     requireAdmin,
-    getSubcategoriesByCategoryAdmin
+    getSubcategoriesByCategoryAdmin,
   );
   app.post(
     "/api/admin/subcategories",
     authenticateToken,
     requireAdmin,
-    createSubcategory
+    createSubcategory,
   );
   app.put(
     "/api/admin/subcategories/:id",
     authenticateToken,
     requireAdmin,
-    updateSubcategory
+    updateSubcategory,
   );
   app.delete(
     "/api/admin/subcategories/:id",
     authenticateToken,
     requireAdmin,
-    deleteSubcategory
+    deleteSubcategory,
   );
   app.put(
     "/api/admin/subcategories/:id/toggle",
     authenticateToken,
     requireAdmin,
-    toggleSubcategoryActive
+    toggleSubcategoryActive,
   );
   app.put(
     "/api/admin/subcategories/sort-order",
     authenticateToken,
     requireAdmin,
-    updateSubcategorySortOrder
+    updateSubcategorySortOrder,
   );
   app.post(
     "/api/admin/subcategories/upload-icon",
     authenticateToken,
     requireAdmin,
     uploadSubcategoryIcon,
-    handleSubcategoryIconUpload
+    handleSubcategoryIconUpload,
   );
 
   // Service listings routes (public)
@@ -1896,18 +1901,8 @@ export function createServer() {
 
   // Banner routes
   app.get("/api/banners", getActiveBanners); // Public endpoint for active banners
-  app.get(
-    "/api/admin/banners",
-    authenticateToken,
-    requireAdmin,
-    getAllBanners,
-  );
-  app.post(
-    "/api/admin/banners",
-    authenticateToken,
-    requireAdmin,
-    createBanner,
-  );
+  app.get("/api/admin/banners", authenticateToken, requireAdmin, getAllBanners);
+  app.post("/api/admin/banners", authenticateToken, requireAdmin, createBanner);
   app.put(
     "/api/admin/banners/:id",
     authenticateToken,

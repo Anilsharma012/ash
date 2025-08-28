@@ -12,10 +12,10 @@ const upload = multer({
     fileSize: 2 * 1024 * 1024, // 2MB limit
   },
   fileFilter: (req, file, cb) => {
-    if (file.mimetype.startsWith('image/')) {
+    if (file.mimetype.startsWith("image/")) {
       cb(null, true);
     } else {
-      cb(new Error('Only image files are allowed'));
+      cb(new Error("Only image files are allowed"));
     }
   },
 });
@@ -38,7 +38,7 @@ export const getActiveBanners: RequestHandler = async (req, res) => {
 
     // Build filter
     const filter: any = {};
-    if (active === 'true') {
+    if (active === "true") {
       filter.isActive = true;
     }
 
@@ -131,10 +131,17 @@ export const createBanner: RequestHandler = async (req, res) => {
     const { title, imageUrl, link, isActive, sortOrder } = req.body;
 
     // Validate required fields
-    if (!title || !imageUrl || !link || typeof isActive !== 'boolean' || typeof sortOrder !== 'number') {
+    if (
+      !title ||
+      !imageUrl ||
+      !link ||
+      typeof isActive !== "boolean" ||
+      typeof sortOrder !== "number"
+    ) {
       return res.status(400).json({
         success: false,
-        error: "Missing or invalid required fields: title, imageUrl, link, isActive, sortOrder",
+        error:
+          "Missing or invalid required fields: title, imageUrl, link, isActive, sortOrder",
       });
     }
 
@@ -151,9 +158,12 @@ export const createBanner: RequestHandler = async (req, res) => {
 
     const response: ApiResponse<{ _id: string; banner: BannerAd }> = {
       success: true,
-      data: { 
+      data: {
         _id: result.insertedId.toString(),
-        banner: { ...bannerData, _id: result.insertedId.toString() } as BannerAd
+        banner: {
+          ...bannerData,
+          _id: result.insertedId.toString(),
+        } as BannerAd,
       },
     };
 
@@ -262,7 +272,7 @@ export const deleteBanner: RequestHandler = async (req, res) => {
 };
 
 // Upload middleware for image uploads
-export const uploadBannerImage = upload.single('image');
+export const uploadBannerImage = upload.single("image");
 
 // Image upload handler
 export const handleImageUpload: RequestHandler = async (req, res) => {
@@ -278,7 +288,7 @@ export const handleImageUpload: RequestHandler = async (req, res) => {
     // For now, we'll simulate this with a placeholder URL
     const timestamp = Date.now();
     const random = Math.random().toString(36).substr(2, 9);
-    const extension = req.file.originalname.split('.').pop();
+    const extension = req.file.originalname.split(".").pop();
     const imageUrl = `/uploads/banners/${timestamp}-${random}.${extension}`;
 
     const response: ApiResponse<{ imageUrl: string }> = {
@@ -304,17 +314,17 @@ export const initializeBanners: RequestHandler = async (req, res) => {
 
     // Check if banners already exist
     const existingCount = await db.collection("banners").countDocuments();
-    if (existingCount > 0 && force !== 'true') {
+    if (existingCount > 0 && force !== "true") {
       return res.json({
         success: true,
         message: "Banners already initialized",
         existingCount,
-        hint: "Use ?force=true to clear and reinitialize"
+        hint: "Use ?force=true to clear and reinitialize",
       });
     }
 
     // If force=true, clear existing banners first
-    if (force === 'true' && existingCount > 0) {
+    if (force === "true" && existingCount > 0) {
       console.log("🧹 Force mode: Clearing existing banners...");
       await db.collection("banners").deleteMany({});
       console.log(`✅ Cleared ${existingCount} existing banners`);
@@ -323,7 +333,8 @@ export const initializeBanners: RequestHandler = async (req, res) => {
     const defaultBanners: Omit<BannerAd, "_id">[] = [
       {
         title: "Welcome to Aashish Property",
-        imageUrl: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1200&h=400&fit=crop",
+        imageUrl:
+          "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1200&h=400&fit=crop",
         link: "/properties",
         isActive: true,
         sortOrder: 1,
@@ -331,7 +342,8 @@ export const initializeBanners: RequestHandler = async (req, res) => {
       },
       {
         title: "Find Your Dream Home",
-        imageUrl: "https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=1200&h=400&fit=crop",
+        imageUrl:
+          "https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=1200&h=400&fit=crop",
         link: "/buy",
         isActive: true,
         sortOrder: 2,
@@ -339,7 +351,8 @@ export const initializeBanners: RequestHandler = async (req, res) => {
       },
       {
         title: "Premium Properties in Rohtak",
-        imageUrl: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=1200&h=400&fit=crop",
+        imageUrl:
+          "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=1200&h=400&fit=crop",
         link: "/premium",
         isActive: true,
         sortOrder: 3,

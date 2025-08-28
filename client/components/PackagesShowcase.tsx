@@ -54,7 +54,7 @@ export default function PackagesShowcase() {
 
       try {
         // Check if global API is available
-        if (typeof (window as any).api === 'function') {
+        if (typeof (window as any).api === "function") {
           response = await (window as any).api("/plans?isActive=true");
           data = response.ok ? response.json : response.data;
         } else {
@@ -62,7 +62,10 @@ export default function PackagesShowcase() {
           throw new Error("Global API not available");
         }
       } catch (globalApiError: any) {
-        console.warn("⚠️ Global API failed, trying direct fetch:", globalApiError.message);
+        console.warn(
+          "⚠️ Global API failed, trying direct fetch:",
+          globalApiError.message,
+        );
 
         // Fallback to direct fetch if global API fails
         const directResponse = await fetch("/api/plans?isActive=true", {
@@ -73,7 +76,9 @@ export default function PackagesShowcase() {
         });
 
         if (!directResponse.ok) {
-          throw new Error(`HTTP ${directResponse.status}: ${directResponse.statusText}`);
+          throw new Error(
+            `HTTP ${directResponse.status}: ${directResponse.statusText}`,
+          );
         }
 
         data = await directResponse.json();
@@ -85,7 +90,10 @@ export default function PackagesShowcase() {
         const showcasePackages = data.data.slice(0, 3);
         setPackages(showcasePackages);
         setError(null);
-        console.log("✅ Packages loaded successfully:", showcasePackages.length);
+        console.log(
+          "✅ Packages loaded successfully:",
+          showcasePackages.length,
+        );
       } else {
         console.warn("⚠️ Invalid packages data received:", data);
         setError("Invalid data format received");
@@ -95,17 +103,18 @@ export default function PackagesShowcase() {
       console.error("❌ Error fetching packages:", {
         message: error.message,
         name: error.name,
-        cause: error.cause
+        cause: error.cause,
       });
 
       // Provide user-friendly error messages
       let errorMessage = "Failed to load packages";
 
-      if (error.name === 'NetworkError' || error.message.includes('fetch')) {
-        errorMessage = "Network connection issue. Please check your internet connection.";
-      } else if (error.name === 'TimeoutError') {
+      if (error.name === "NetworkError" || error.message.includes("fetch")) {
+        errorMessage =
+          "Network connection issue. Please check your internet connection.";
+      } else if (error.name === "TimeoutError") {
         errorMessage = "Request timed out. Please try again.";
-      } else if (error.message.includes('HTTP')) {
+      } else if (error.message.includes("HTTP")) {
         errorMessage = "Server error. Please try again later.";
       }
 

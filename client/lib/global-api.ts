@@ -14,13 +14,13 @@ function api(p: string, o: any = {}) {
     url: url,
     method: o.method || "GET",
     hasToken: !!t,
-    hasBody: !!o.body
+    hasBody: !!o.body,
   });
 
   // Handle body - if it's already a string, use it as-is, otherwise stringify
   let bodyContent;
   if (o.body) {
-    if (typeof o.body === 'string') {
+    if (typeof o.body === "string") {
       bodyContent = o.body;
     } else {
       bodyContent = JSON.stringify(o.body);
@@ -43,55 +43,61 @@ function api(p: string, o: any = {}) {
     },
     body: bodyContent,
     signal: controller.signal,
-  }).then(async (r) => {
-    clearTimeout(timeoutId);
+  })
+    .then(async (r) => {
+      clearTimeout(timeoutId);
 
-    console.log("✅ Global API response:", {
-      url: url,
-      status: r.status,
-      ok: r.ok,
-      statusText: r.statusText
+      console.log("✅ Global API response:", {
+        url: url,
+        status: r.status,
+        ok: r.ok,
+        statusText: r.statusText,
+      });
+
+      const { ok, status, data } = await safeReadResponse(r);
+
+      return {
+        ok,
+        status,
+        success: ok,
+        data: data,
+        json: data, // Keep for compatibility
+      };
+    })
+    .catch((error) => {
+      clearTimeout(timeoutId);
+
+      console.error("❌ Global API error:", {
+        url: url,
+        endpoint: p,
+        error: error.message,
+        name: error.name,
+        type: error.constructor.name,
+      });
+
+      // Provide more specific error messages
+      if (error.name === "AbortError") {
+        const timeoutError = new Error(`Request timeout: ${url}`);
+        timeoutError.name = "TimeoutError";
+        throw timeoutError;
+      }
+
+      if (error.message.includes("Failed to fetch")) {
+        const networkError = new Error(
+          `Network error: Cannot connect to server at ${url}`,
+        );
+        networkError.name = "NetworkError";
+        throw networkError;
+      }
+
+      // Re-throw the original error with more context
+      const enhancedError = new Error(
+        `API request failed: ${error.message} (${url})`,
+      );
+      enhancedError.name = error.name;
+      enhancedError.cause = error;
+      throw enhancedError;
     });
-
-    const { ok, status, data } = await safeReadResponse(r);
-
-    return {
-      ok,
-      status,
-      success: ok,
-      data: data,
-      json: data, // Keep for compatibility
-    };
-  }).catch(error => {
-    clearTimeout(timeoutId);
-
-    console.error("❌ Global API error:", {
-      url: url,
-      endpoint: p,
-      error: error.message,
-      name: error.name,
-      type: error.constructor.name
-    });
-
-    // Provide more specific error messages
-    if (error.name === 'AbortError') {
-      const timeoutError = new Error(`Request timeout: ${url}`);
-      timeoutError.name = 'TimeoutError';
-      throw timeoutError;
-    }
-
-    if (error.message.includes('Failed to fetch')) {
-      const networkError = new Error(`Network error: Cannot connect to server at ${url}`);
-      networkError.name = 'NetworkError';
-      throw networkError;
-    }
-
-    // Re-throw the original error with more context
-    const enhancedError = new Error(`API request failed: ${error.message} (${url})`);
-    enhancedError.name = error.name;
-    enhancedError.cause = error;
-    throw enhancedError;
-  });
 }
 
 // Make it globally available
