@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { BannerAd } from "@shared/types";
 import { ExternalLink } from "lucide-react";
+import { logError } from "../lib/error-utils";
 
 interface BannerSlotsProps {
   position:
@@ -32,8 +33,8 @@ export default function BannerSlots({
       if (data.success) {
         setBanners(data.data);
       }
-    } catch (error) {
-      console.error("Error fetching banners:", error);
+    } catch (error: any) {
+      logError("Error fetching banners", error);
     } finally {
       setLoading(false);
     }

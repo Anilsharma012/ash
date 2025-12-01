@@ -2,18 +2,34 @@ import React, { useState, useEffect } from "react";
 import { Button } from "./ui/button";
 import { Crown, Star, Eye, ArrowRight } from "lucide-react";
 import { AdPackage } from "@shared/types";
+import { logError } from "../lib/error-utils";
 
 export default function FooterPackages() {
   const [packages, setPackages] = useState<AdPackage[]>([]);
   const [loading, setLoading] = useState(true);
+  const fetchingRef = React.useRef(false);
+  const lastFetchTime = React.useRef(0);
+  const CACHE_DURATION = 10 * 60 * 1000; // 10 minutes cache for footer
 
   useEffect(() => {
     fetchFooterPackages();
   }, []);
 
   const fetchFooterPackages = async () => {
+    if (fetchingRef.current) {
+      return; // Already fetching, prevent duplicate calls
+    }
+
+    // Check if we have recent cached data
+    const now = Date.now();
+    if (now - lastFetchTime.current < CACHE_DURATION && packages.length > 0) {
+      return; // Use cached data
+    }
+
     try {
+      fetchingRef.current = true;
       setLoading(true);
+      lastFetchTime.current = now;
 
       // Get packages with placement='footer'
       const response = await (window as any).api("/plans?isActive=true");
@@ -27,11 +43,24 @@ export default function FooterPackages() {
           (pkg: AdPackage) => pkg.placement === "footer",
         );
         setPackages(footerPackages);
+      } else {
+        console.warn(
+          "Failed to fetch footer packages:",
+          data.error || "Unknown error",
+        );
       }
-    } catch (error) {
-      console.error("Error fetching footer packages:", error);
+    } catch (error: any) {
+      // Only log errors if it's not a rate limit error to avoid spam
+      const errorMessage = error?.message || String(error);
+      if (
+        !errorMessage.includes("Rate limit") &&
+        !errorMessage.includes("Too many requests")
+      ) {
+        logError("Error fetching footer packages", error);
+      }
       setPackages([]);
     } finally {
+      fetchingRef.current = false;
       setLoading(false);
     }
   };

@@ -41,7 +41,7 @@ export default function BottomNavigation() {
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 shadow-lg">
+    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-bottom-nav shadow-lg">
       <div className="flex items-center justify-around h-16 relative">
         {navItems.map((item, index) => {
           if (index === 2) {
@@ -64,7 +64,9 @@ export default function BottomNavigation() {
               key={item.label}
               href={item.path}
               className={`flex-1 flex flex-col items-center justify-center py-2 relative transition-colors ${
-                item.active ? "text-[#C70000]" : "text-gray-500 hover:text-gray-700"
+                item.active
+                  ? "text-[#C70000]"
+                  : "text-gray-500 hover:text-gray-700"
               }`}
             >
               <div className="relative">

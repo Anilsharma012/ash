@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from "react";
 import {
   MessageCircle,
   Send,
@@ -19,22 +19,22 @@ import {
   Smile,
   Paperclip,
   MoreHorizontal,
-  Headphones
-} from 'lucide-react';
-import { Button } from './ui/button';
-import { Input } from './ui/input';
-import { Badge } from './ui/badge';
-import { Avatar } from './ui/avatar';
-import { useAuth } from '../hooks/useAuth';
+  Headphones,
+} from "lucide-react";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Badge } from "./ui/badge";
+import { Avatar } from "./ui/avatar";
+import { useAuth } from "../hooks/useAuth";
 
 interface ChatMessage {
   id: string;
   message: string;
-  sender: 'user' | 'bot' | 'human';
+  sender: "user" | "bot" | "human";
   timestamp: Date;
-  type: 'text' | 'property' | 'contact' | 'system';
+  type: "text" | "property" | "contact" | "system";
   data?: any;
-  status?: 'sending' | 'sent' | 'read';
+  status?: "sending" | "sent" | "read";
 }
 
 interface ChatBotProps {
@@ -45,8 +45,8 @@ interface ChatBotProps {
   propertyPrice?: number;
   propertyImage?: string;
   propertyLocation?: string;
-  position?: 'bottom-right' | 'bottom-left' | 'fixed' | 'inline';
-  theme?: 'red' | 'blue' | 'green' | 'purple';
+  position?: "bottom-right" | "bottom-left" | "fixed" | "inline";
+  theme?: "red" | "blue" | "green" | "purple";
   autoOpen?: boolean;
   showTypingIndicator?: boolean;
   enableHumanHandoff?: boolean;
@@ -67,8 +67,14 @@ const TypingIndicator: React.FC<TypingIndicatorProps> = ({ isVisible }) => {
       </div>
       <div className="flex space-x-1">
         <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
-        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-        <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+        <div
+          className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"
+          style={{ animationDelay: "0.1s" }}
+        ></div>
+        <div
+          className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"
+          style={{ animationDelay: "0.2s" }}
+        ></div>
       </div>
     </div>
   );
@@ -77,31 +83,33 @@ const TypingIndicator: React.FC<TypingIndicatorProps> = ({ isVisible }) => {
 export default function ChatBot({
   propertyId,
   sellerId,
-  sellerName = 'Property Owner',
+  sellerName = "Property Owner",
   propertyTitle,
   propertyPrice,
   propertyImage,
   propertyLocation,
-  position = 'bottom-right',
-  theme = 'red',
+  position = "bottom-right",
+  theme = "red",
   autoOpen = false,
   showTypingIndicator = true,
   enableHumanHandoff = true,
-  apiEndpoint = '/api/chatbot'
+  apiEndpoint = "/api/chatbot",
 }: ChatBotProps) {
   const { user, token } = useAuth();
   const [isOpen, setIsOpen] = useState(autoOpen);
   const [isMinimized, setIsMinimized] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [inputMessage, setInputMessage] = useState('');
+  const [inputMessage, setInputMessage] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [isBotMode, setIsBotMode] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [connectionStatus, setConnectionStatus] = useState<'connected' | 'connecting' | 'disconnected'>('disconnected');
+  const [connectionStatus, setConnectionStatus] = useState<
+    "connected" | "connecting" | "disconnected"
+  >("disconnected");
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
-  
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const wsRef = useRef<WebSocket | null>(null);
@@ -109,33 +117,33 @@ export default function ChatBot({
   // Theme colors
   const themeColors = {
     red: {
-      primary: 'bg-red-600',
-      primaryHover: 'hover:bg-red-700',
-      text: 'text-red-600',
-      light: 'bg-red-50',
-      border: 'border-red-200'
+      primary: "bg-red-600",
+      primaryHover: "hover:bg-red-700",
+      text: "text-red-600",
+      light: "bg-red-50",
+      border: "border-red-200",
     },
     blue: {
-      primary: 'bg-blue-600',
-      primaryHover: 'hover:bg-blue-700',
-      text: 'text-blue-600',
-      light: 'bg-blue-50',
-      border: 'border-blue-200'
+      primary: "bg-blue-600",
+      primaryHover: "hover:bg-blue-700",
+      text: "text-blue-600",
+      light: "bg-blue-50",
+      border: "border-blue-200",
     },
     green: {
-      primary: 'bg-green-600',
-      primaryHover: 'hover:bg-green-700',
-      text: 'text-green-600',
-      light: 'bg-green-50',
-      border: 'border-green-200'
+      primary: "bg-green-600",
+      primaryHover: "hover:bg-green-700",
+      text: "text-green-600",
+      light: "bg-green-50",
+      border: "border-green-200",
     },
     purple: {
-      primary: 'bg-purple-600',
-      primaryHover: 'hover:bg-purple-700',
-      text: 'text-purple-600',
-      light: 'bg-purple-50',
-      border: 'border-purple-200'
-    }
+      primary: "bg-purple-600",
+      primaryHover: "hover:bg-purple-700",
+      text: "text-purple-600",
+      light: "bg-purple-50",
+      border: "border-purple-200",
+    },
   };
 
   const currentTheme = themeColors[theme];
@@ -154,20 +162,22 @@ export default function ChatBot({
 
   const connectWebSocket = () => {
     try {
-      setConnectionStatus('connecting');
-      const wsUrl = `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws/chat`;
+      setConnectionStatus("connecting");
+      const wsUrl = `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws/chat`;
       wsRef.current = new WebSocket(wsUrl);
 
       wsRef.current.onopen = () => {
-        setConnectionStatus('connected');
+        setConnectionStatus("connected");
         // Send authentication and context
-        wsRef.current?.send(JSON.stringify({
-          type: 'auth',
-          token,
-          propertyId,
-          sellerId,
-          userId: user?.id
-        }));
+        wsRef.current?.send(
+          JSON.stringify({
+            type: "auth",
+            token,
+            propertyId,
+            sellerId,
+            userId: user?.id,
+          }),
+        );
       };
 
       wsRef.current.onmessage = (event) => {
@@ -176,7 +186,7 @@ export default function ChatBot({
       };
 
       wsRef.current.onclose = () => {
-        setConnectionStatus('disconnected');
+        setConnectionStatus("disconnected");
         // Attempt to reconnect after 3 seconds
         setTimeout(() => {
           if (isOpen) {
@@ -186,41 +196,42 @@ export default function ChatBot({
       };
 
       wsRef.current.onerror = () => {
-        setConnectionStatus('disconnected');
+        setConnectionStatus("disconnected");
       };
     } catch (error) {
-      console.error('WebSocket connection error:', error);
-      setConnectionStatus('disconnected');
+      console.error("WebSocket connection error:", error);
+      setConnectionStatus("disconnected");
     }
   };
 
   const handleWebSocketMessage = (data: any) => {
     switch (data.type) {
-      case 'message':
+      case "message":
         addMessage({
           id: data.messageId || Date.now().toString(),
           message: data.message,
           sender: data.sender,
           timestamp: new Date(data.timestamp),
-          type: data.messageType || 'text',
+          type: data.messageType || "text",
           data: data.data,
-          status: 'sent'
+          status: "sent",
         });
         break;
-      case 'typing':
+      case "typing":
         setIsTyping(data.isTyping);
         break;
-      case 'conversation_created':
+      case "conversation_created":
         setConversationId(data.conversationId);
         break;
-      case 'handoff':
+      case "handoff":
         setIsBotMode(false);
         addMessage({
           id: Date.now().toString(),
-          message: 'You are now connected to a human agent. How can we help you?',
-          sender: 'human',
+          message:
+            "You are now connected to a human agent. How can we help you?",
+          sender: "human",
           timestamp: new Date(),
-          type: 'system'
+          type: "system",
         });
         break;
     }
@@ -236,10 +247,10 @@ export default function ChatBot({
   const initializeBotConversation = () => {
     const welcomeMessage: ChatMessage = {
       id: Date.now().toString(),
-      message: `Hi! I'm here to help you with ${propertyTitle ? `"${propertyTitle}"` : 'this property'}. I can answer questions about the property, location, pricing, and connect you with the owner. How can I assist you today?`,
-      sender: 'bot',
+      message: `Hi! I'm here to help you with ${propertyTitle ? `"${propertyTitle}"` : "this property"}. I can answer questions about the property, location, pricing, and connect you with the owner. How can I assist you today?`,
+      sender: "bot",
       timestamp: new Date(),
-      type: 'text'
+      type: "text",
     };
 
     setMessages([welcomeMessage]);
@@ -248,20 +259,20 @@ export default function ChatBot({
     if (propertyId && propertyTitle) {
       const propertyCard: ChatMessage = {
         id: (Date.now() + 1).toString(),
-        message: 'Here are the property details:',
-        sender: 'bot',
+        message: "Here are the property details:",
+        sender: "bot",
         timestamp: new Date(),
-        type: 'property',
+        type: "property",
         data: {
           id: propertyId,
           title: propertyTitle,
           price: propertyPrice,
           image: propertyImage,
           location: propertyLocation,
-          seller: sellerName
-        }
+          seller: sellerName,
+        },
       };
-      setMessages(prev => [...prev, propertyCard]);
+      setMessages((prev) => [...prev, propertyCard]);
     }
 
     // Add quick action buttons
@@ -273,39 +284,40 @@ export default function ChatBot({
   const addQuickActions = () => {
     const quickActionsMessage: ChatMessage = {
       id: (Date.now() + 2).toString(),
-      message: 'Quick actions:',
-      sender: 'bot',
+      message: "Quick actions:",
+      sender: "bot",
       timestamp: new Date(),
-      type: 'system',
+      type: "system",
       data: {
         actions: [
-          { text: 'Ask about price', action: 'price_inquiry' },
-          { text: 'Schedule visit', action: 'schedule_visit' },
-          { text: 'More details', action: 'more_details' },
-          { text: 'Contact seller', action: 'contact_seller' }
-        ]
-      }
+          { text: "Ask about price", action: "price_inquiry" },
+          { text: "Schedule visit", action: "schedule_visit" },
+          { text: "More details", action: "more_details" },
+          { text: "Contact seller", action: "contact_seller" },
+        ],
+      },
     };
-    setMessages(prev => [...prev, quickActionsMessage]);
+    setMessages((prev) => [...prev, quickActionsMessage]);
   };
 
   const addMessage = (message: ChatMessage) => {
-    setMessages(prev => [...prev, message]);
+    setMessages((prev) => [...prev, message]);
     if (!isOpen || isMinimized) {
-      setUnreadCount(prev => prev + 1);
+      setUnreadCount((prev) => prev + 1);
     }
     scrollToBottom();
   };
 
   const scrollToBottom = () => {
     setTimeout(() => {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, 100);
   };
 
   const handleScroll = () => {
     if (messagesContainerRef.current) {
-      const { scrollTop, scrollHeight, clientHeight } = messagesContainerRef.current;
+      const { scrollTop, scrollHeight, clientHeight } =
+        messagesContainerRef.current;
       const isNearBottom = scrollHeight - scrollTop - clientHeight < 100;
       setShowScrollToBottom(!isNearBottom);
     }
@@ -317,35 +329,37 @@ export default function ChatBot({
     const userMessage: ChatMessage = {
       id: Date.now().toString(),
       message: inputMessage,
-      sender: 'user',
+      sender: "user",
       timestamp: new Date(),
-      type: 'text',
-      status: 'sending'
+      type: "text",
+      status: "sending",
     };
 
     addMessage(userMessage);
     const currentMessage = inputMessage;
-    setInputMessage('');
+    setInputMessage("");
     setIsLoading(true);
 
     // Send via WebSocket if connected
-    if (wsRef.current && connectionStatus === 'connected') {
-      wsRef.current.send(JSON.stringify({
-        type: 'message',
-        message: currentMessage,
-        propertyId,
-        sellerId,
-        conversationId,
-        isBotMode
-      }));
+    if (wsRef.current && connectionStatus === "connected") {
+      wsRef.current.send(
+        JSON.stringify({
+          type: "message",
+          message: currentMessage,
+          propertyId,
+          sellerId,
+          conversationId,
+          isBotMode,
+        }),
+      );
     } else {
       // Fallback to HTTP API
       try {
         const response = await fetch(apiEndpoint, {
-          method: 'POST',
+          method: "POST",
           headers: {
-            'Content-Type': 'application/json',
-            'Authorization': token ? `Bearer ${token}` : ''
+            "Content-Type": "application/json",
+            Authorization: token ? `Bearer ${token}` : "",
           },
           body: JSON.stringify({
             message: currentMessage,
@@ -353,36 +367,77 @@ export default function ChatBot({
             sellerId,
             conversationId,
             isBotMode,
-            userId: user?.id
-          })
+            userId: user?.id,
+          }),
         });
 
-        const data = await response.json();
-        
+        // Check if the response is successful
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        // Check if the response has content and is JSON
+        const contentType = response.headers.get("content-type");
+        if (!contentType || !contentType.includes("application/json")) {
+          throw new Error("Response is not valid JSON");
+        }
+
+        // Clone the response before reading to prevent "body stream already read" error
+        const responseClone = response.clone();
+        let data;
+
+        try {
+          data = await response.json();
+        } catch (jsonError) {
+          // If JSON parsing fails, try to get the response as text for debugging
+          console.error("JSON parsing failed:", jsonError);
+          const responseText = await responseClone.text();
+          console.error("Response text:", responseText);
+          throw new Error("Failed to parse response as JSON");
+        }
+
         if (data.success) {
           if (data.conversationId) {
             setConversationId(data.conversationId);
           }
-          
+
           // Add bot response
           if (data.response) {
             addMessage({
               id: data.messageId || (Date.now() + 1).toString(),
               message: data.response,
-              sender: isBotMode ? 'bot' : 'human',
+              sender: isBotMode ? "bot" : "human",
               timestamp: new Date(),
-              type: 'text'
+              type: "text",
             });
           }
+        } else {
+          throw new Error(data.error || "Unknown error occurred");
         }
       } catch (error) {
-        console.error('Error sending message:', error);
+        console.error("Error sending message:", error);
+
+        // Provide more specific error messages based on error type
+        let errorMessage =
+          "Sorry, there was an error sending your message. Please try again.";
+
+        if (error instanceof TypeError && error.message.includes("fetch")) {
+          errorMessage =
+            "Unable to connect to the chat service. Please check your internet connection.";
+        } else if (error.message.includes("JSON")) {
+          errorMessage =
+            "Received an invalid response from the server. Please try again.";
+        } else if (error.message.includes("HTTP error")) {
+          errorMessage =
+            "The chat service is currently unavailable. Please try again later.";
+        }
+
         addMessage({
           id: Date.now().toString(),
-          message: 'Sorry, there was an error sending your message. Please try again.',
-          sender: 'bot',
+          message: errorMessage,
+          sender: "bot",
           timestamp: new Date(),
-          type: 'text'
+          type: "text",
         });
       }
     }
@@ -391,20 +446,24 @@ export default function ChatBot({
   };
 
   const handleQuickAction = (action: string) => {
-    let message = '';
-    
+    let message = "";
+
     switch (action) {
-      case 'price_inquiry':
-        message = 'Can you tell me more about the pricing and any additional costs?';
+      case "price_inquiry":
+        message =
+          "Can you tell me more about the pricing and any additional costs?";
         break;
-      case 'schedule_visit':
-        message = 'I would like to schedule a visit to see this property. When is a good time?';
+      case "schedule_visit":
+        message =
+          "I would like to schedule a visit to see this property. When is a good time?";
         break;
-      case 'more_details':
-        message = 'Can you provide more details about the property features and amenities?';
+      case "more_details":
+        message =
+          "Can you provide more details about the property features and amenities?";
         break;
-      case 'contact_seller':
-        message = 'I would like to get in direct contact with the property owner.';
+      case "contact_seller":
+        message =
+          "I would like to get in direct contact with the property owner.";
         break;
       default:
         return;
@@ -416,25 +475,27 @@ export default function ChatBot({
 
   const switchToHuman = () => {
     if (!enableHumanHandoff) return;
-    
+
     setIsBotMode(false);
-    
+
     // Send handoff request
-    if (wsRef.current && connectionStatus === 'connected') {
-      wsRef.current.send(JSON.stringify({
-        type: 'handoff_request',
-        propertyId,
-        sellerId,
-        conversationId
-      }));
+    if (wsRef.current && connectionStatus === "connected") {
+      wsRef.current.send(
+        JSON.stringify({
+          type: "handoff_request",
+          propertyId,
+          sellerId,
+          conversationId,
+        }),
+      );
     }
 
     addMessage({
       id: Date.now().toString(),
-      message: 'Connecting you to a human agent. Please wait a moment...',
-      sender: 'bot',
+      message: "Connecting you to a human agent. Please wait a moment...",
+      sender: "bot",
       timestamp: new Date(),
-      type: 'system'
+      type: "system",
     });
   };
 
@@ -454,24 +515,31 @@ export default function ChatBot({
   };
 
   const formatTime = (date: Date) => {
-    return date.toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true
+    return date.toLocaleTimeString("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
     });
   };
 
   const renderMessage = (message: ChatMessage) => {
-    const isUser = message.sender === 'user';
-    const isBot = message.sender === 'bot';
-    
+    const isUser = message.sender === "user";
+    const isBot = message.sender === "bot";
+
     return (
-      <div key={message.id} className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-4`}>
-        <div className={`flex items-end space-x-2 max-w-xs lg:max-w-md ${isUser ? 'flex-row-reverse space-x-reverse' : ''}`}>
+      <div
+        key={message.id}
+        className={`flex ${isUser ? "justify-end" : "justify-start"} mb-4`}
+      >
+        <div
+          className={`flex items-end space-x-2 max-w-xs lg:max-w-md ${isUser ? "flex-row-reverse space-x-reverse" : ""}`}
+        >
           {!isUser && (
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-              isBot ? 'bg-blue-100' : 'bg-green-100'
-            }`}>
+            <div
+              className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
+                isBot ? "bg-blue-100" : "bg-green-100"
+              }`}
+            >
               {isBot ? (
                 <Bot className="h-4 w-4 text-blue-600" />
               ) : (
@@ -479,26 +547,28 @@ export default function ChatBot({
               )}
             </div>
           )}
-          
-          <div className={`rounded-lg px-4 py-2 shadow-sm ${
-            isUser 
-              ? `${currentTheme.primary} text-white` 
-              : 'bg-white border'
-          }`}>
-            {message.type === 'property' && message.data ? (
+
+          <div
+            className={`rounded-lg px-4 py-2 shadow-sm ${
+              isUser ? `${currentTheme.primary} text-white` : "bg-white border"
+            }`}
+          >
+            {message.type === "property" && message.data ? (
               <div className="space-y-3">
                 <p className="text-sm">{message.message}</p>
                 <div className="bg-white rounded-lg p-3 border">
                   <div className="flex items-center space-x-3">
                     {message.data.image && (
-                      <img 
-                        src={message.data.image} 
+                      <img
+                        src={message.data.image}
                         alt={message.data.title}
                         className="w-16 h-16 object-cover rounded-lg"
                       />
                     )}
                     <div className="flex-1">
-                      <h4 className="font-medium text-gray-900 text-sm">{message.data.title}</h4>
+                      <h4 className="font-medium text-gray-900 text-sm">
+                        {message.data.title}
+                      </h4>
                       {message.data.location && (
                         <p className="text-xs text-gray-600 flex items-center">
                           <MapPin className="h-3 w-3 mr-1" />
@@ -514,7 +584,7 @@ export default function ChatBot({
                   </div>
                 </div>
               </div>
-            ) : message.type === 'system' && message.data?.actions ? (
+            ) : message.type === "system" && message.data?.actions ? (
               <div className="space-y-3">
                 <p className="text-sm text-gray-700">{message.message}</p>
                 <div className="grid grid-cols-2 gap-2">
@@ -532,16 +602,24 @@ export default function ChatBot({
             ) : (
               <p className="text-sm">{message.message}</p>
             )}
-            
-            <div className={`flex items-center justify-between mt-2 text-xs ${
-              isUser ? 'text-red-100' : 'text-gray-500'
-            }`}>
+
+            <div
+              className={`flex items-center justify-between mt-2 text-xs ${
+                isUser ? "text-red-100" : "text-gray-500"
+              }`}
+            >
               <span>{formatTime(message.timestamp)}</span>
               {isUser && message.status && (
                 <div className="flex items-center space-x-1">
-                  {message.status === 'sending' && <Loader className="h-3 w-3 animate-spin" />}
-                  {message.status === 'sent' && <CheckCircle2 className="h-3 w-3" />}
-                  {message.status === 'read' && <CheckCircle2 className="h-3 w-3 text-blue-300" />}
+                  {message.status === "sending" && (
+                    <Loader className="h-3 w-3 animate-spin" />
+                  )}
+                  {message.status === "sent" && (
+                    <CheckCircle2 className="h-3 w-3" />
+                  )}
+                  {message.status === "read" && (
+                    <CheckCircle2 className="h-3 w-3 text-blue-300" />
+                  )}
                 </div>
               )}
             </div>
@@ -553,10 +631,10 @@ export default function ChatBot({
 
   // Position classes
   const positionClasses = {
-    'bottom-right': 'fixed bottom-4 right-4 z-50',
-    'bottom-left': 'fixed bottom-4 left-4 z-50',
-    'fixed': 'fixed bottom-4 right-4 z-50',
-    'inline': 'relative'
+    "bottom-right": "fixed bottom-4 right-4 z-50",
+    "bottom-left": "fixed bottom-4 left-4 z-50",
+    fixed: "fixed bottom-4 right-4 z-50",
+    inline: "relative",
   };
 
   if (!isOpen) {
@@ -569,7 +647,7 @@ export default function ChatBot({
           <MessageCircle className="h-6 w-6" />
           {unreadCount > 0 && (
             <Badge className="absolute -top-2 -right-2 h-6 w-6 text-xs bg-yellow-500 text-white">
-              {unreadCount > 9 ? '9+' : unreadCount}
+              {unreadCount > 9 ? "9+" : unreadCount}
             </Badge>
           )}
         </button>
@@ -579,11 +657,15 @@ export default function ChatBot({
 
   return (
     <div className={positionClasses[position]}>
-      <div className={`bg-white rounded-lg shadow-2xl border overflow-hidden transition-all duration-300 ${
-        isMinimized ? 'h-16' : 'h-96 md:h-[500px]'
-      } w-80 md:w-96`}>
+      <div
+        className={`bg-white rounded-lg shadow-2xl border overflow-hidden transition-all duration-300 ${
+          isMinimized ? "h-16" : "h-96 md:h-[500px]"
+        } w-80 md:w-96`}
+      >
         {/* Header */}
-        <div className={`${currentTheme.primary} text-white p-4 flex items-center justify-between`}>
+        <div
+          className={`${currentTheme.primary} text-white p-4 flex items-center justify-between`}
+        >
           <div className="flex items-center space-x-3">
             <div className="w-8 h-8 bg-white bg-opacity-20 rounded-full flex items-center justify-center">
               {isBotMode ? (
@@ -594,21 +676,29 @@ export default function ChatBot({
             </div>
             <div>
               <h3 className="font-medium text-sm">
-                {isBotMode ? 'AI Assistant' : `Chat with ${sellerName}`}
+                {isBotMode ? "AI Assistant" : `Chat with ${sellerName}`}
               </h3>
               <div className="flex items-center space-x-1 text-xs opacity-90">
-                <div className={`w-2 h-2 rounded-full ${
-                  connectionStatus === 'connected' ? 'bg-green-400' : 
-                  connectionStatus === 'connecting' ? 'bg-yellow-400' : 'bg-red-400'
-                }`}></div>
+                <div
+                  className={`w-2 h-2 rounded-full ${
+                    connectionStatus === "connected"
+                      ? "bg-green-400"
+                      : connectionStatus === "connecting"
+                        ? "bg-yellow-400"
+                        : "bg-red-400"
+                  }`}
+                ></div>
                 <span>
-                  {connectionStatus === 'connected' ? 'Online' : 
-                   connectionStatus === 'connecting' ? 'Connecting...' : 'Offline'}
+                  {connectionStatus === "connected"
+                    ? "Online"
+                    : connectionStatus === "connecting"
+                      ? "Connecting..."
+                      : "Offline"}
                 </span>
               </div>
             </div>
           </div>
-          
+
           <div className="flex items-center space-x-2">
             {enableHumanHandoff && isBotMode && (
               <button
@@ -623,7 +713,11 @@ export default function ChatBot({
               onClick={toggleMinimize}
               className="p-1 hover:bg-white hover:bg-opacity-20 rounded"
             >
-              {isMinimized ? <Maximize2 className="h-4 w-4" /> : <Minimize2 className="h-4 w-4" />}
+              {isMinimized ? (
+                <Maximize2 className="h-4 w-4" />
+              ) : (
+                <Minimize2 className="h-4 w-4" />
+              )}
             </button>
             <button
               onClick={toggleChat}
@@ -637,7 +731,7 @@ export default function ChatBot({
         {!isMinimized && (
           <>
             {/* Messages */}
-            <div 
+            <div
               ref={messagesContainerRef}
               onScroll={handleScroll}
               className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50 h-80 md:h-96"
@@ -645,7 +739,7 @@ export default function ChatBot({
               {messages.map(renderMessage)}
               {isTyping && <TypingIndicator isVisible={true} />}
               <div ref={messagesEndRef} />
-              
+
               {showScrollToBottom && (
                 <button
                   onClick={scrollToBottom}
@@ -661,10 +755,14 @@ export default function ChatBot({
               <div className="flex items-center space-x-2">
                 <div className="flex-1 relative">
                   <Input
-                    placeholder={isBotMode ? "Ask me anything about this property..." : "Type your message..."}
+                    placeholder={
+                      isBotMode
+                        ? "Ask me anything about this property..."
+                        : "Type your message..."
+                    }
                     value={inputMessage}
                     onChange={(e) => setInputMessage(e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && sendMessage()}
+                    onKeyPress={(e) => e.key === "Enter" && sendMessage()}
                     className="pr-8"
                     disabled={isLoading}
                   />
@@ -684,10 +782,11 @@ export default function ChatBot({
                   )}
                 </Button>
               </div>
-              
+
               {isBotMode && (
                 <p className="text-xs text-gray-500 mt-2 text-center">
-                  Powered by AI • {enableHumanHandoff && 'Switch to human chat anytime'}
+                  Powered by AI •{" "}
+                  {enableHumanHandoff && "Switch to human chat anytime"}
                 </p>
               )}
             </div>
@@ -700,71 +799,71 @@ export default function ChatBot({
 
 // Builder.io compatible export
 export const BuilderChatBot = {
-  name: 'ChatBot',
+  name: "ChatBot",
   component: ChatBot,
   inputs: [
     {
-      name: 'propertyId',
-      type: 'string',
-      helperText: 'ID of the property this chat is about'
+      name: "propertyId",
+      type: "string",
+      helperText: "ID of the property this chat is about",
     },
     {
-      name: 'sellerId',
-      type: 'string',
-      helperText: 'ID of the property seller/owner'
+      name: "sellerId",
+      type: "string",
+      helperText: "ID of the property seller/owner",
     },
     {
-      name: 'sellerName',
-      type: 'string',
-      defaultValue: 'Property Owner',
-      helperText: 'Name of the seller to display'
+      name: "sellerName",
+      type: "string",
+      defaultValue: "Property Owner",
+      helperText: "Name of the seller to display",
     },
     {
-      name: 'propertyTitle',
-      type: 'string',
-      helperText: 'Title of the property'
+      name: "propertyTitle",
+      type: "string",
+      helperText: "Title of the property",
     },
     {
-      name: 'propertyPrice',
-      type: 'number',
-      helperText: 'Property price'
+      name: "propertyPrice",
+      type: "number",
+      helperText: "Property price",
     },
     {
-      name: 'propertyImage',
-      type: 'file',
-      allowedFileTypes: ['jpeg', 'jpg', 'png', 'webp'],
-      helperText: 'Property main image'
+      name: "propertyImage",
+      type: "file",
+      allowedFileTypes: ["jpeg", "jpg", "png", "webp"],
+      helperText: "Property main image",
     },
     {
-      name: 'propertyLocation',
-      type: 'string',
-      helperText: 'Property location/address'
+      name: "propertyLocation",
+      type: "string",
+      helperText: "Property location/address",
     },
     {
-      name: 'position',
-      type: 'string',
-      enum: ['bottom-right', 'bottom-left', 'fixed', 'inline'],
-      defaultValue: 'bottom-right',
-      helperText: 'Position of the chat widget'
+      name: "position",
+      type: "string",
+      enum: ["bottom-right", "bottom-left", "fixed", "inline"],
+      defaultValue: "bottom-right",
+      helperText: "Position of the chat widget",
     },
     {
-      name: 'theme',
-      type: 'string',
-      enum: ['red', 'blue', 'green', 'purple'],
-      defaultValue: 'red',
-      helperText: 'Color theme for the chat widget'
+      name: "theme",
+      type: "string",
+      enum: ["red", "blue", "green", "purple"],
+      defaultValue: "red",
+      helperText: "Color theme for the chat widget",
     },
     {
-      name: 'autoOpen',
-      type: 'boolean',
+      name: "autoOpen",
+      type: "boolean",
       defaultValue: false,
-      helperText: 'Auto-open chat when page loads'
+      helperText: "Auto-open chat when page loads",
     },
     {
-      name: 'enableHumanHandoff',
-      type: 'boolean',
+      name: "enableHumanHandoff",
+      type: "boolean",
       defaultValue: true,
-      helperText: 'Allow switching from bot to human chat'
-    }
-  ]
+      helperText: "Allow switching from bot to human chat",
+    },
+  ],
 };

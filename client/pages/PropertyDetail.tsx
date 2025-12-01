@@ -15,9 +15,9 @@ import {
   Eye,
   ChevronLeft,
   ChevronRight,
-  ArrowLeft,
 } from "lucide-react";
 import { Button } from "../components/ui/button";
+import { BackButton } from "../components/ui/back-button";
 import { Badge } from "../components/ui/badge";
 import {
   Card,
@@ -29,6 +29,12 @@ import { toast } from "../components/ui/use-toast";
 import ChatBot from "../components/ChatBot";
 import ApiDiagnostic from "../components/ApiDiagnostic";
 import EnquiryModal from "../components/EnquiryModal";
+import {
+  logError,
+  getErrorMessage,
+  handleNetworkError,
+  safeConsoleError,
+} from "../lib/error-utils";
 
 interface Property {
   _id: string;
@@ -81,13 +87,28 @@ export default function PropertyDetail() {
   const [enquiryModalOpen, setEnquiryModalOpen] = useState(false);
 
   useEffect(() => {
-    if (id) {
+    if (!id) return;
+
+    // Debounce rapid changes to prevent multiple API calls
+    const timeoutId = setTimeout(() => {
       fetchProperty();
-      trackView();
-    }
+
+      // Track view with a small delay to ensure property fetch starts first
+      setTimeout(() => {
+        trackView();
+      }, 100);
+    }, 100);
+
+    // Cleanup function to cancel pending calls
+    return () => {
+      clearTimeout(timeoutId);
+    };
   }, [id]);
 
   const fetchProperty = async (retryCount = 0) => {
+    // Prevent excessive retries that could cause loops
+    const MAX_RETRIES = 2;
+
     try {
       setLoading(true);
       setError(""); // Clear previous errors
@@ -105,8 +126,11 @@ export default function PropertyDetail() {
         return;
       }
 
+      // Prevent multiple concurrent calls for the same property
+      const currentFetchId = `fetch-${id}-${Date.now()}`;
+
       // Use the global API helper for better error handling and CORS support
-      console.log("🔍 Fetching property:", id);
+      console.log("🔍 Fetching property:", id, `(attempt ${retryCount + 1})`);
       const apiResponse = await (window as any).api(`properties/${id}`);
       console.log("📦 Property API response:", apiResponse);
 
@@ -126,56 +150,91 @@ export default function PropertyDetail() {
         setError(errorData.error || "Failed to load property");
       }
     } catch (error: any) {
-      console.error("Error fetching property:", error);
+      // Use consistent error logging to prevent [object Object] displays
+      logError("Error fetching property", error, {
+        propertyId: id,
+        retryCount: retryCount,
+      });
 
-      // Provide more specific error messages based on error type
-      let errorMessage = "Failed to load property";
+      // Get user-friendly error message
+      const errorMessage = getErrorMessage(error);
+      const networkMessage = handleNetworkError(error);
 
+      // Check if this is a network error and we should retry
       if (
-        error.name === "TypeError" &&
-        error.message.includes("Failed to fetch")
+        (errorMessage.includes("Failed to fetch") ||
+          error?.name === "TypeError") &&
+        retryCount < MAX_RETRIES
       ) {
-        // Network error - try to retry up to 2 times
-        if (retryCount < 2) {
-          console.log(`Retrying fetch property... Attempt ${retryCount + 1}`);
-          setTimeout(
-            () => fetchProperty(retryCount + 1),
-            1000 * (retryCount + 1),
-          );
-          return;
-        } else {
-          errorMessage =
-            "Network error. Please check your internet connection and try again.";
-        }
-      } else if (error.message.includes("Invalid JSON")) {
-        errorMessage = "Server error. Please try again later.";
-      } else if (error.message) {
-        errorMessage = error.message;
+        console.log(
+          `Retrying fetch property... Attempt ${retryCount + 1} of ${MAX_RETRIES}`,
+        );
+
+        // Exponential backoff to prevent rapid retries
+        const delay = Math.min(1000 * Math.pow(2, retryCount), 5000);
+        setTimeout(() => {
+          fetchProperty(retryCount + 1);
+        }, delay);
+        return;
       }
 
-      setError(errorMessage);
+      // For non-network errors, use the appropriate message
+      if (errorMessage.includes("Invalid JSON")) {
+        setError("Server error. Please try again later.");
+      } else {
+        setError(networkMessage || "Failed to load property");
+      }
     } finally {
       setLoading(false);
     }
   };
 
   const trackView = async () => {
+    // Don't track views if we don't have a valid property ID
+    if (!id || id.length !== 24) {
+      return;
+    }
+
     try {
       console.log("📊 Tracking view for property:", id);
-      await (window as any).api(`analytics/view/${id}`, {
+      const response = await (window as any).api(`analytics/view/${id}`, {
         method: "POST",
       });
-      console.log("✅ View tracked successfully");
+
+      if (response.ok) {
+        console.log("✅ View tracked successfully");
+      } else {
+        // Log but don't show error to user for analytics tracking
+        // Only log if it's not a rate limit error to avoid spam
+        if (response.status !== 429) {
+          logError("View tracking failed", response.data, {
+            propertyId: id,
+            status: response.status,
+          });
+        }
+      }
     } catch (error) {
-      console.error("Error tracking view:", error);
+      // Use consistent error logging to prevent [object Object] displays
+      // Only log if it's not a rate limit error
+      const errorMessage = getErrorMessage(error);
+      if (!errorMessage.includes("Rate limit")) {
+        logError("Error tracking view", error, {
+          propertyId: id,
+        });
+      }
     }
   };
 
   const handleCall = (phoneNumber: string) => {
-    // Track phone click
+    // Track phone click with proper error handling
     (window as any)
       .api(`analytics/phone/${id}`, { method: "POST" })
-      .catch(console.error);
+      .catch((error: any) => {
+        logError("Phone tracking failed", error, {
+          propertyId: id,
+          phoneNumber: phoneNumber,
+        });
+      });
     window.open(`tel:${phoneNumber}`, "_self");
   };
 
@@ -239,10 +298,17 @@ export default function PropertyDetail() {
         });
       }
     } catch (error) {
-      console.error("Error starting chat:", error);
+      // Use consistent error logging to prevent [object Object] displays
+      logError("Error starting chat", error, {
+        propertyId: property?._id,
+      });
+
+      const errorMessage = getErrorMessage(error);
+      const userMessage = handleNetworkError(error);
+
       toast({
         title: "Error",
-        description: "Failed to start chat. Please try again.",
+        description: userMessage || "Failed to start chat. Please try again.",
         variant: "destructive",
       });
     }
@@ -300,17 +366,10 @@ export default function PropertyDetail() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <div className="bg-white border-b sticky top-0 z-10">
+      <div className="bg-white border-b sticky top-0 z-header">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
-            <Button
-              variant="ghost"
-              onClick={() => navigate(-1)}
-              className="flex items-center"
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
+            <BackButton />
             <div className="flex items-center space-x-2">
               <Button
                 variant="ghost"

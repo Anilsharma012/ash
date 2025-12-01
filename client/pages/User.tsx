@@ -9,8 +9,10 @@ import {
   Mail,
   Calendar,
   Plus,
+  RefreshCw,
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
+import { logError, getErrorMessage, handleNetworkError, safeConsoleError } from "../lib/error-utils";
 import OLXStyleHeader from "../components/OLXStyleHeader";
 import BottomNavigation from "../components/BottomNavigation";
 import { Button } from "../components/ui/button";
@@ -53,73 +55,124 @@ interface Ticket {
 
 export default function User() {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, token } = useAuth(); // Use centralized auth token
   const [favorites, setFavorites] = useState<any[]>([]);
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
 
   useEffect(() => {
     if (!user) {
       navigate("/login");
       return;
     }
-    fetchFavorites();
-    fetchTickets();
-  }, [user, navigate]);
 
-  const fetchFavorites = async () => {
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
+    if (!token) {
+      return; // Wait for token to be available
+    }
 
-      const response = await fetch("/api/favorites/my", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await response.json();
+    fetchUserData();
 
-      if (data.success) {
-        setFavorites(data.data);
+    // Set up auto-refresh every 10 minutes for user data
+    const refreshInterval = setInterval(() => {
+      if (!document.hidden) { // Only refresh if tab is visible
+        fetchUserData(true); // Silent refresh
       }
+    }, 10 * 60 * 1000); // 10 minutes
+
+    return () => {
+      clearInterval(refreshInterval);
+    };
+  }, [user, navigate, token]);
+
+  const fetchUserData = async (silent = false) => {
+    if (!token) return;
+
+    try {
+      if (!silent) {
+        setLoading(true);
+      } else {
+        setRefreshing(true);
+      }
+
+      // Fetch both favorites and tickets in parallel
+      const [favoritesRes, ticketsRes] = await Promise.all([
+        fetch("/api/favorites/my", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json"
+          },
+        }),
+        fetch("/api/tickets/my", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json"
+          },
+        })
+      ]);
+
+      // Handle favorites response
+      if (favoritesRes.ok) {
+        const favoritesData = await favoritesRes.json();
+        if (favoritesData.success) {
+          setFavorites(favoritesData.data);
+        }
+      }
+
+      // Handle tickets response
+      if (ticketsRes.ok) {
+        const ticketsData = await ticketsRes.json();
+        if (ticketsData.success) {
+          setTickets(ticketsData.data);
+        }
+      }
+
+      setLastRefresh(new Date());
     } catch (error) {
-      console.error("Error fetching favorites:", error);
+      // Use consistent error logging to prevent [object Object] displays
+      logError("Error fetching user data", error, {
+        userId: user?.id,
+        token: token ? "present" : "missing"
+      });
+
+      const userMessage = handleNetworkError(error);
+      safeConsoleError("Error fetching user data:", userMessage);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
   };
 
-  const fetchTickets = async () => {
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      const response = await fetch("/api/tickets/my", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await response.json();
-
-      if (data.success) {
-        setTickets(data.data);
-      }
-    } catch (error) {
-      console.error("Error fetching tickets:", error);
-    } finally {
-      setLoading(false);
-    }
+  // Manual refresh function for user-triggered refreshes
+  const handleManualRefresh = () => {
+    fetchUserData();
   };
 
   const removeFavorite = async (propertyId: string) => {
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
+    if (!token) return;
 
+    try {
       const response = await fetch(`/api/favorites/${propertyId}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
       });
 
       if (response.ok) {
         setFavorites(favorites.filter((fav) => fav.propertyId !== propertyId));
       }
     } catch (error) {
-      console.error("Error removing favorite:", error);
+      // Use consistent error logging to prevent [object Object] displays
+      logError("Error removing favorite", error, {
+        propertyId: propertyId,
+        userId: user?.id
+      });
+
+      const userMessage = handleNetworkError(error);
+      safeConsoleError("Error removing favorite:", userMessage);
     }
   };
 
@@ -180,16 +233,33 @@ export default function User() {
                         {user.phone}
                       </p>
                     )}
+                    {lastRefresh && (
+                      <p className="text-xs text-gray-500 mt-1">
+                        Last updated: {lastRefresh.toLocaleTimeString()}
+                      </p>
+                    )}
                   </div>
                 </div>
-                <Button
-                  variant="outline"
-                  onClick={handleLogout}
-                  className="border-red-200 text-red-600 hover:bg-red-50"
-                >
-                  <LogOut className="h-4 w-4 mr-2" />
-                  Logout
-                </Button>
+                <div className="flex items-center space-x-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleManualRefresh}
+                    disabled={loading || refreshing}
+                    className="border-gray-200"
+                  >
+                    <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+                    {refreshing ? 'Refreshing...' : 'Refresh'}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={handleLogout}
+                    className="border-red-200 text-red-600 hover:bg-red-50"
+                  >
+                    <LogOut className="h-4 w-4 mr-2" />
+                    Logout
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>

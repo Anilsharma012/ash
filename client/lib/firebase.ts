@@ -45,8 +45,12 @@ export { analytics };
 
 // Google Auth Provider
 export const googleProvider = new GoogleAuthProvider();
+// Ensure required scopes
+googleProvider.addScope("email");
+googleProvider.addScope("profile");
+// Always show account chooser and consent to avoid cached wrong account
 googleProvider.setCustomParameters({
-  prompt: "select_account",
+  prompt: "select_account consent",
 });
 
 // Phone Auth helpers

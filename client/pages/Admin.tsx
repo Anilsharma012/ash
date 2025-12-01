@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { createApiUrl } from "../lib/api";
+import { logError, getErrorMessage, handleNetworkError, safeConsoleError } from "../lib/error-utils";
 import AdminLayout from "../components/AdminLayout";
 import {
   BarChart3,
@@ -305,17 +306,21 @@ export default function Admin() {
           setOfflineMode(true);
         }
       } catch (error) {
-        console.error("⚠️ Connectivity test failed:", {
-          error: error.message || error,
-          name: error.name,
-          stack: error.stack,
-          cause: error.cause,
+        // Use consistent error logging to prevent [object Object] displays
+        logError("Connectivity test failed", error, {
+          endpoint: testUrl,
+          token: token ? "present" : "missing"
         });
 
+        const errorMessage = getErrorMessage(error);
+        const userMessage = handleNetworkError(error);
+
+        safeConsoleError("⚠️ Connectivity test failed:", userMessage);
+
         // Determine the type of error and respond accordingly
-        if (error.name === "AbortError") {
+        if (error?.name === "AbortError") {
           console.log("🔄 Request timed out, enabling offline mode");
-        } else if (error.message?.includes("Failed to fetch")) {
+        } else if (errorMessage.includes("Failed to fetch")) {
           console.log("🌐 Network connectivity issue detected");
         } else {
           console.log("❌ Unknown connectivity error");
@@ -430,15 +435,20 @@ export default function Admin() {
         errors.push(`Stats API error: ${statsResponse.status}`);
       }
     } catch (error) {
-      console.error("Error fetching stats:", {
-        error: error.message || error,
-        name: error.name,
-        stack: error.stack,
+      // Use consistent error logging to prevent [object Object] displays
+      logError("Error fetching stats", error, {
+        endpoint: statsUrl,
+        token: token ? "present" : "missing"
       });
 
+      const errorMessage = getErrorMessage(error);
+      const userMessage = handleNetworkError(error);
+
+      safeConsoleError("Error fetching stats:", userMessage);
+
       if (
-        error.name === "TypeError" &&
-        error.message?.includes("Failed to fetch")
+        error?.name === "TypeError" &&
+        errorMessage.includes("Failed to fetch")
       ) {
         errors.push("Network connectivity issue");
       } else {
@@ -474,7 +484,14 @@ export default function Admin() {
         errors.push(`Users API error: ${usersResponse.status}`);
       }
     } catch (error) {
-      console.error("Error fetching users:", error);
+      // Use consistent error logging to prevent [object Object] displays
+      logError("Error fetching users", error, {
+        endpoint: "admin/users",
+        token: token ? "present" : "missing"
+      });
+
+      const userMessage = handleNetworkError(error);
+      safeConsoleError("Error fetching users:", userMessage);
       errors.push("Users API unreachable");
     }
 
@@ -506,7 +523,14 @@ export default function Admin() {
         errors.push(`Properties API error: ${propertiesResponse.status}`);
       }
     } catch (error) {
-      console.error("Error fetching properties:", error);
+      // Use consistent error logging to prevent [object Object] displays
+      logError("Error fetching properties", error, {
+        endpoint: "admin/properties",
+        token: token ? "present" : "missing"
+      });
+
+      const userMessage = handleNetworkError(error);
+      safeConsoleError("Error fetching properties:", userMessage);
       errors.push("Properties API unreachable");
     }
 
@@ -1133,7 +1157,14 @@ export default function Admin() {
           return renderDashboard();
       }
     } catch (error) {
-      console.error("Error rendering admin section:", error);
+      // Use consistent error logging to prevent [object Object] displays
+      logError("Error rendering admin section", error, {
+        activeSection: activeSection
+      });
+
+      const errorMessage = getErrorMessage(error);
+      safeConsoleError("Error rendering admin section:", errorMessage);
+
       return (
         <div className="text-center py-12">
           <AlertTriangle className="h-16 w-16 text-red-500 mx-auto mb-4" />
@@ -1164,7 +1195,15 @@ export default function Admin() {
       </AdminLayout>
     );
   } catch (error) {
-    console.error("Error rendering admin page:", error);
+    // Use consistent error logging to prevent [object Object] displays
+    logError("Error rendering admin page", error, {
+      user: user?.userType,
+      isAuthenticated: isAuthenticated
+    });
+
+    const errorMessage = getErrorMessage(error);
+    safeConsoleError("Error rendering admin page:", errorMessage);
+
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">

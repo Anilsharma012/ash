@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { MessageSquare } from "lucide-react";
+import { MessageSquare, RefreshCw, AlertTriangle } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
+import { logError, getErrorMessage, handleNetworkError, safeConsoleError } from "../../lib/error-utils";
+import { Button } from "../ui/button";
 
 interface Conversation {
   _id: string;
@@ -8,18 +10,18 @@ interface Conversation {
   participants: string[];
   createdAt: string;
   lastMessageAt: string;
-  property: {
+  property?: {
     _id: string;
     title: string;
     price: number;
     location: { address: string };
   };
-  participantDetails: Array<{
+  participantDetails?: Array<{
     _id: string;
     name: string;
     userType: string;
   }>;
-  lastMessage: {
+  lastMessage?: {
     _id: string;
     senderId: string;
     senderName: string;
@@ -35,15 +37,32 @@ export default function SupportInbox() {
   const { token } = useAuth();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string>("");
+  const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
 
   useEffect(() => {
-    fetchConversations();
-  }, []);
+    if (token) {
+      fetchConversations();
 
-  const fetchConversations = async () => {
+      // Set up auto-refresh every 30 seconds for real-time updates
+      const refreshInterval = setInterval(() => {
+        if (!document.hidden) {
+          fetchConversations(true); // Silent refresh
+        }
+      }, 30000);
+
+      return () => clearInterval(refreshInterval);
+    }
+  }, [token]);
+
+  const fetchConversations = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) {
+        setLoading(true);
+      } else {
+        setRefreshing(true);
+      }
       setError("");
 
       console.log("Fetching conversations...");
@@ -58,7 +77,8 @@ export default function SupportInbox() {
         console.log("Response data:", data);
 
         if (data && data.success) {
-          setConversations(data.data.conversations || []);
+          setConversations(data.data?.conversations || []);
+          setLastRefresh(new Date());
         } else if (data && data.error) {
           setError(data.error);
         } else {
@@ -78,11 +98,26 @@ export default function SupportInbox() {
         }
       }
     } catch (error) {
-      console.error("Error fetching conversations:", error);
-      setError(`Network error: ${error.message}`);
+      // Use consistent error logging to prevent [object Object] displays
+      logError("Error fetching conversations", error, {
+        endpoint: "/admin/conversations",
+        token: token ? "present" : "missing"
+      });
+
+      const errorMessage = getErrorMessage(error);
+      const userMessage = handleNetworkError(error);
+
+      safeConsoleError("Error fetching conversations:", userMessage);
+      setError(`Network error: ${userMessage}`);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
+  };
+
+  // Manual refresh function
+  const handleManualRefresh = () => {
+    fetchConversations();
   };
 
   const formatTime = (dateString: string) => {
@@ -113,14 +148,46 @@ export default function SupportInbox() {
   return (
     <div className="space-y-6" data-testid="support-inbox">
       <div className="bg-white border rounded-lg p-6">
-        <div className="flex items-center space-x-2 mb-4">
-          <MessageSquare className="h-6 w-6 text-[#C70000]" />
-          <h1 className="text-2xl font-bold text-gray-900">Support Inbox</h1>
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center space-x-2">
+            <MessageSquare className="h-6 w-6 text-[#C70000]" />
+            <h1 className="text-2xl font-bold text-gray-900">Support Inbox</h1>
+            {refreshing && (
+              <RefreshCw className="h-4 w-4 text-gray-400 animate-spin" />
+            )}
+          </div>
+          <div className="flex items-center space-x-2">
+            {lastRefresh && (
+              <span className="text-xs text-gray-500">
+                Last updated: {lastRefresh.toLocaleTimeString()}
+              </span>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleManualRefresh}
+              disabled={loading || refreshing}
+            >
+              <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+              {refreshing ? 'Refreshing...' : 'Refresh'}
+            </Button>
+          </div>
         </div>
 
         {error && (
           <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
-            <p className="text-red-700">{error}</p>
+            <div className="flex items-center space-x-2">
+              <AlertTriangle className="h-4 w-4 text-red-500" />
+              <p className="text-red-700">{error}</p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleManualRefresh}
+              className="mt-2"
+            >
+              Try Again
+            </Button>
           </div>
         )}
 
@@ -147,14 +214,17 @@ export default function SupportInbox() {
                       </h3>
                       <p className="text-sm text-gray-600 mt-1">
                         Participants:{" "}
-                        {conversation.participantDetails
+                        {(conversation.participantDetails || [])
                           .filter((p) => p.userType !== "admin")
                           .map((p) => p.name)
-                          .join(", ")}
+                          .join(", ") || "No participants"}
                       </p>
                       <p className="text-sm text-gray-500 mt-2">
                         Last message:{" "}
                         {conversation.lastMessage?.message || "No messages yet"}
+                      </p>
+                      <p className="text-xs text-gray-400 mt-1">
+                        Messages: {conversation.messageCount || 0}
                       </p>
                     </div>
                     <div className="text-right">

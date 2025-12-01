@@ -373,7 +373,7 @@ export default function AdminLayout({
       {/* Mobile menu overlay */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+          className="fixed inset-0 bg-black bg-opacity-50 z-overlay lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
         />
       )}
@@ -381,7 +381,7 @@ export default function AdminLayout({
       {/* Sidebar */}
       <div
         className={cn(
-          "fixed inset-y-0 left-0 z-50 bg-white border-r border-gray-200 transition-all duration-300 lg:relative lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-sidebar bg-white border-r border-gray-200 transition-all duration-300 lg:relative lg:translate-x-0",
           sidebarCollapsed ? "w-16" : "w-64",
           mobileMenuOpen
             ? "translate-x-0"

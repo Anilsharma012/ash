@@ -78,7 +78,8 @@ import OLXStyleHeader from "../components/OLXStyleHeader";
 import BottomNavigation from "../components/BottomNavigation";
 
 interface Notification {
-  _id: string;
+  id: string; // Changed from _id to id for consistency with server response
+  _id?: string; // Keep for backwards compatibility
   title: string;
   message: string;
   type: "approval" | "rejection" | "account" | "general";
@@ -122,6 +123,8 @@ export default function EnhancedSellerDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
 
   // Data states
   const [properties, setProperties] = useState<Property[]>([]);
@@ -165,11 +168,39 @@ export default function EnhancedSellerDashboard() {
     }
 
     fetchDashboardData();
-  }, [user, navigate]);
 
-  const fetchDashboardData = async () => {
+    // Set up auto-refresh every 5 minutes for dashboard data
+    const refreshInterval = setInterval(() => {
+      if (!document.hidden) { // Only refresh if tab is visible
+        fetchDashboardData(true); // Silent refresh
+      }
+    }, 5 * 60 * 1000); // 5 minutes
+
+    // Listen for window focus to refresh data when user returns
+    const handleFocus = () => {
+      const timeSinceLastRefresh = lastRefresh ? Date.now() - lastRefresh.getTime() : Infinity;
+      if (timeSinceLastRefresh > 60000) { // Refresh if more than 1 minute since last refresh
+        fetchDashboardData(true);
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      clearInterval(refreshInterval);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [user, navigate, lastRefresh]);
+
+  const fetchDashboardData = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) {
+        setLoading(true);
+      } else {
+        setRefreshing(true);
+      }
+      setError("");
+
       const token = localStorage.getItem("token");
       if (!token) {
         navigate("/login");
@@ -191,21 +222,36 @@ export default function EnhancedSellerDashboard() {
         api.get("/seller/payments", token),
       ]);
 
-      // Handle properties
+      // Extract all data first
+      const propertiesData = propertiesRes.data.success
+        ? propertiesRes.data.data
+        : [];
+      const notificationsData = notificationsRes.data.success
+        ? notificationsRes.data.data
+        : [];
+      const messagesData = messagesRes.data.success
+        ? messagesRes.data.data
+        : [];
+
+      // Update all state
       if (propertiesRes.data.success) {
-        setProperties(propertiesRes.data.data);
-        calculateStats(propertiesRes.data.data);
+        setProperties(propertiesData);
       }
 
-      // Handle notifications
       if (notificationsRes.data.success) {
-        setNotifications(notificationsRes.data.data);
+        setNotifications(notificationsData);
       }
 
-      // Handle messages
       if (messagesRes.data.success) {
-        setMessages(messagesRes.data.data);
+        setMessages(messagesData);
       }
+
+      // Calculate stats using fresh data, not stale component state
+      calculateStatsFromFreshData(
+        propertiesData,
+        notificationsData,
+        messagesData,
+      );
 
       // Handle packages
       if (packagesRes.data.success) {
@@ -216,15 +262,29 @@ export default function EnhancedSellerDashboard() {
       if (paymentsRes.data.success) {
         setPayments(paymentsRes.data.data);
       }
+
+      setLastRefresh(new Date());
     } catch (error: any) {
       console.error("Error fetching dashboard data:", error);
-      setError("Failed to load dashboard data. Please try again.");
+      if (!silent) {
+        setError("Failed to load dashboard data. Please try again.");
+      }
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
-  const calculateStats = (properties: Property[]) => {
+  // Manual refresh function for user-triggered refreshes
+  const handleManualRefresh = () => {
+    fetchDashboardData();
+  };
+
+  const calculateStatsFromFreshData = (
+    properties: Property[],
+    notifications: Notification[],
+    messages: Message[],
+  ) => {
     const totalViews = properties.reduce((sum, prop) => sum + prop.views, 0);
     const totalInquiries = properties.reduce(
       (sum, prop) => sum + prop.inquiries,
@@ -250,14 +310,28 @@ export default function EnhancedSellerDashboard() {
     });
   };
 
+  // Keep the old calculateStats for backwards compatibility (recalculates from current state)
+  const calculateStats = (properties: Property[]) => {
+    calculateStatsFromFreshData(properties, notifications, messages);
+  };
+
   const markNotificationAsRead = async (notificationId: string) => {
     try {
       const token = localStorage.getItem("token");
       await api.put(`/seller/notifications/${notificationId}/read`, {}, token);
       setNotifications(
         notifications.map((n) =>
-          n._id === notificationId ? { ...n, isRead: true } : n,
+          (n.id || n._id) === notificationId ? { ...n, isRead: true } : n,
         ),
+      );
+
+      // Recalculate stats after marking as read
+      calculateStatsFromFreshData(
+        properties,
+        notifications.map((n) =>
+          (n.id || n._id) === notificationId ? { ...n, isRead: true } : n,
+        ),
+        messages,
       );
     } catch (error) {
       console.error("Error marking notification as read:", error);
@@ -268,7 +342,13 @@ export default function EnhancedSellerDashboard() {
     try {
       const token = localStorage.getItem("token");
       await api.delete(`/seller/notifications/${notificationId}`, token);
-      setNotifications(notifications.filter((n) => n._id !== notificationId));
+      const updatedNotifications = notifications.filter(
+        (n) => (n.id || n._id) !== notificationId,
+      );
+      setNotifications(updatedNotifications);
+
+      // Recalculate stats after deletion
+      calculateStatsFromFreshData(properties, updatedNotifications, messages);
     } catch (error) {
       console.error("Error deleting notification:", error);
     }
@@ -393,7 +473,14 @@ export default function EnhancedSellerDashboard() {
             <h1 className="text-2xl font-bold text-gray-900">
               Seller Dashboard
             </h1>
-            <p className="text-gray-600">Welcome back, {user?.name}!</p>
+            <div className="flex items-center space-x-4">
+              <p className="text-gray-600">Welcome back, {user?.name}!</p>
+              {lastRefresh && (
+                <span className="text-xs text-gray-500">
+                  Last updated: {lastRefresh.toLocaleTimeString()}
+                </span>
+              )}
+            </div>
           </div>
           <div className="flex items-center space-x-2">
             {/* Notification Bell */}
@@ -411,9 +498,14 @@ export default function EnhancedSellerDashboard() {
                 )}
               </Button>
             </div>
-            <Button onClick={fetchDashboardData} variant="outline" size="sm">
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Refresh
+            <Button
+              onClick={handleManualRefresh}
+              variant="outline"
+              size="sm"
+              disabled={loading || refreshing}
+            >
+              <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+              {refreshing ? 'Refreshing...' : 'Refresh'}
             </Button>
             <Button onClick={handleLogout} variant="outline" size="sm">
               <LogOut className="h-4 w-4 mr-2" />
@@ -1041,9 +1133,9 @@ export default function EnhancedSellerDashboard() {
                           </span>
                         </div>
                         <div className="space-y-1 mb-4">
-                          {pkg.features.map((feature, index) => (
+                          {pkg.features.map((feature) => (
                             <div
-                              key={index}
+                              key={`${pkg._id}-${feature}`}
                               className="flex items-center space-x-2"
                             >
                               <CheckCircle className="h-3 w-3 text-green-500" />

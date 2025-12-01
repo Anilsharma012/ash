@@ -54,6 +54,15 @@
     --sidebar-border: 220 13% 91%;
 
     --sidebar-ring: 217.2 91.2% 59.8%;
+
+    /* Z-index layering system */
+    --z-back-button: 30;
+    --z-header: 40;
+    --z-bottom-nav: 50;
+    --z-sidebar: 60;
+    --z-overlay: 70;
+    --z-modal: 80;
+    --z-tooltip: 90;
   }
 
   .dark {
@@ -130,6 +139,49 @@
 
   .active\:scale-98:active {
     transform: scale(0.98);
+  }
+
+  /* Z-index utilities */
+  .z-back-button {
+    z-index: var(--z-back-button);
+  }
+
+  .z-header {
+    z-index: var(--z-header);
+  }
+
+  .z-bottom-nav {
+    z-index: var(--z-bottom-nav);
+  }
+
+  .z-sidebar {
+    z-index: var(--z-sidebar);
+  }
+
+  .z-overlay {
+    z-index: var(--z-overlay);
+  }
+
+  .z-modal {
+    z-index: var(--z-modal);
+  }
+
+  .z-tooltip {
+    z-index: var(--z-tooltip);
+  }
+
+  /* Bottom navigation spacing */
+  .pb-bottom-nav {
+    padding-bottom: 4rem; /* 64px for bottom nav height */
+  }
+
+  .mb-bottom-nav {
+    margin-bottom: 4rem;
+  }
+
+  /* Safe area support */
+  .pb-safe-bottom-nav {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
   }
 }
 
